@@ -1,5 +1,16 @@
 [
   {
+    "id": "morning-star-pierce-brown",
+    "title": "Morning Star",
+    "author": "Pierce Brown",
+    "coverUrl": "https://covers.openlibrary.org/b/id/8566174-L.jpg",
+    "status": "finished",
+    "year": 2016,
+    "rating": 5,
+    "notes": "",
+    "addedAt": "2026-09-29T00:32:01.841Z"
+  },
+  {
     "id": "range-david-j-epstein",
     "title": "Range",
     "author": "David J. Epstein",
