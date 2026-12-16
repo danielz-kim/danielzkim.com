@@ -1,5 +1,16 @@
 [
   {
+    "id": "iron-gold-pierce-brown",
+    "title": "Iron Gold",
+    "author": "Pierce Brown",
+    "coverUrl": "https://covers.openlibrary.org/b/id/14511722-L.jpg",
+    "status": "in-progress",
+    "year": 2018,
+    "rating": null,
+    "notes": "",
+    "addedAt": "2026-12-16T23:59:56.824Z"
+  },
+  {
     "id": "morning-star-pierce-brown",
     "title": "Morning Star",
     "author": "Pierce Brown",
