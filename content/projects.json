@@ -42,5 +42,15 @@
     "url": "https://neuraldrift.danielzkim.com/",
     "featured": false,
     "previewImage": "/images/projects/neuraldrift.png"
+  },
+  {
+    "name": "Chess Twin",
+    "kind": "",
+    "description": "Create a chess bot that plays like you based off of your chess.com games.",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "chesstwin.danielzkim.com",
+    "featured": true
   }
 ]
