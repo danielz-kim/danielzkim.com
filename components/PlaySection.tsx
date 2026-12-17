@@ -1,4 +1,3 @@
-import Link from "next/link";
 import FadeIn from "@/components/FadeIn";
 
 export default function PlaySection() {
@@ -26,12 +25,14 @@ export default function PlaySection() {
               Chess.com — Blitz, Rapid, and Bullet — so it plays like I do.
               Challenge it right now.
             </p>
-            <Link
-              href="/play"
+            <a
+              href="https://chesstwin.danielzkim.com/embed/dbossehc"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.06em] uppercase text-primary no-underline mt-4"
             >
-              Play now <span className="text-accent">→</span>
-            </Link>
+              Play now <span className="text-accent">↗</span>
+            </a>
           </div>
           <div className="w-[420px] max-w-full shrink-0 mx-auto">
             <iframe
