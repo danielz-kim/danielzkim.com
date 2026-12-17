@@ -33,16 +33,16 @@ export default function PlaySection() {
               Play now <span className="text-accent">→</span>
             </Link>
           </div>
-          <Link
-            href="/play"
-            className="w-[200px] h-[200px] shrink-0 rounded-[10px] overflow-hidden border border-border relative block"
-            style={{
-              background:
-                "repeating-conic-gradient(#f1f1ef 0% 25%, #e6e6e4 0% 50%) 0 0/25px 25px",
-            }}
-          >
-            <span className="absolute top-1/2 left-1/2 w-2.5 h-2.5 rounded-full bg-accent blink-dot -translate-x-1/2 -translate-y-1/2" />
-          </Link>
+          <div className="w-[420px] max-w-full shrink-0 mx-auto">
+            <iframe
+              src="https://chesstwin.danielzkim.com/embed/dbossehc"
+              title="Play dbossehc's chess bot"
+              width={420}
+              height={600}
+              loading="lazy"
+              className="block w-full border-0 rounded-xl"
+            />
+          </div>
         </div>
       </FadeIn>
     </section>
