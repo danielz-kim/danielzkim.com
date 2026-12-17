@@ -1,4 +1,3 @@
-import ChessBotWrapper from "./ChessBotWrapper";
 import FadeIn from "@/components/FadeIn";
 
 export const metadata = {
@@ -28,14 +27,31 @@ export default function PlayPage() {
                 Play chess against my style
               </h2>
               <p className="text-sm text-secondary leading-relaxed">
-                A bot trained on my game history from Chess.com. It plays like
-                me — aggressive openings, positional middlegame, occasional
-                blunder. Don't read too much into the losses.
+                A bot trained on my game history from Chess.com, built with{" "}
+                <a
+                  href="https://chesstwin.danielzkim.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-primary"
+                >
+                  ChessTwin
+                </a>
+                . It plays like me — aggressive openings, positional
+                middlegame, occasional blunder. Don&apos;t read too much into
+                the losses.
               </p>
             </div>
           </FadeIn>
 
-          <ChessBotWrapper />
+          <FadeIn>
+            <iframe
+              src="https://chesstwin.danielzkim.com/embed/dbossehc"
+              title="Play dbossehc's chess bot"
+              width={420}
+              height={600}
+              className="block w-[420px] max-w-full border-0 rounded-xl"
+            />
+          </FadeIn>
         </section>
       </div>
     </div>
