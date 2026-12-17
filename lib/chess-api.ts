@@ -21,47 +21,6 @@ function withTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
   ]);
 }
 
-function splitPgn(raw: string): string[] {
-  // Each game starts with a PGN header tag. Split on blank line before a `[`
-  return raw
-    .split(/\n\n(?=\[)/)
-    .map((g) => g.trim())
-    .filter((g) => g.length > 0 && g.includes("1."));
-}
-
-export async function fetchRecentGamePgns(months = 6): Promise<string[]> {
-  const now = new Date();
-
-  // Fire all months in parallel: sequential awaits mean the worst case is
-  // months * FETCH_TIMEOUT_MS, which can blow past a build's page-generation
-  // limit if chess.com stalls on even a couple of them.
-  const results = await Promise.all(
-    Array.from({ length: months }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-
-      const work = (async () => {
-        try {
-          const res = await fetch(
-            `${BASE}/${USERNAME}/games/${year}/${month}/pgn`,
-            { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
-          );
-          if (!res.ok) return [];
-          const text = await res.text();
-          return splitPgn(text);
-        } catch {
-          return [];
-        }
-      })();
-
-      return withTimeout(work, [] as string[]);
-    })
-  );
-
-  return results.flat();
-}
-
 export async function fetchPlayerStats(
   opts: { revalidate?: number; fresh?: boolean } = {}
 ): Promise<ChessStats> {
@@ -81,13 +40,4 @@ export async function fetchPlayerStats(
   })();
 
   return withTimeout(work, {} as ChessStats);
-}
-
-export function getPlayerRating(stats: ChessStats): number {
-  return (
-    stats.chess_rapid?.last.rating ??
-    stats.chess_blitz?.last.rating ??
-    stats.chess_bullet?.last.rating ??
-    1400
-  );
 }
