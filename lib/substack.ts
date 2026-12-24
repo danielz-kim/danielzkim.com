@@ -35,7 +35,7 @@ async function fetchFeed(): Promise<WritingListItem[]> {
     if (!title || !link?.startsWith("https://") || isNaN(date.getTime())) {
       return [];
     }
-    return [{ title, href: link, date: date.toISOString(), source: "Substack" }];
+    return [{ title, href: link, date: date.toISOString(), source: "The Dan Scan" }];
   });
 }
 
