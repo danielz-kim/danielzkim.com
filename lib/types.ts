@@ -39,6 +39,15 @@ export interface WritingMeta extends WritingFrontmatter {
   slug: string;
 }
 
+/** A row in the writing list: a post on this site or one published elsewhere. */
+export interface WritingListItem {
+  title: string;
+  date: string;
+  href: string;
+  /** Name of the external platform, shown as a tag; unset for posts on this site. */
+  source?: string;
+}
+
 export interface Book {
   id: string;
   title: string;
