@@ -5,8 +5,8 @@
 :root {
   --background: #fbfbfa;
   --foreground: #0f0f0f;
-  --accent: #1c5238;
-  --tint: rgba(28, 82, 56, 0.08);
+  --accent: #0f0f0f;
+  --tint: rgba(15, 15, 15, 0.06);
 }
 
 html {

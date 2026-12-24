@@ -47,8 +47,8 @@ const config: Config = {
               fontWeight: "500",
             },
             a: {
-              color: "#1C5238",
-              "&:hover": { textDecorationColor: "#1C5238" },
+              color: "#0f0f0f",
+              "&:hover": { textDecorationColor: "#0f0f0f" },
             },
             blockquote: {
               borderLeftColor: "#e6e6e4",
