@@ -108,7 +108,10 @@ export default function Footer() {
 
       <div className="flex items-center justify-between mt-14 pt-6 border-t border-border-light">
         <span className="font-mono text-[11px] text-[#bdbdbd]">
-          © 2026 Daniel Kim
+          © 2026 Daniel Kim ·{" "}
+          <a href="/privacy" className="hover:text-secondary transition-colors">
+            Privacy
+          </a>
         </span>
         <span className="font-mono text-[11px] text-[#bdbdbd]">
           San Francisco Bay Area
