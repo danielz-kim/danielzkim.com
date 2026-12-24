@@ -8,11 +8,6 @@ import { unstable_cache } from "next/cache";
 // time sign-in happens from /admin ("Connect WHOOP"), which stores the first
 // pair of tokens via /api/whoop/callback.
 
-export interface WhoopStatus {
-  recoveryScore: number | null; // 0–100
-  sleepPerformance: number | null; // 0–100
-}
-
 /** One night, reduced to the fields the public Night Field shows. */
 export interface WhoopNight {
   date: string; // local calendar day of waking, YYYY-MM-DD
@@ -217,7 +212,6 @@ interface RecoveryRecord extends ScoredRecord<{ recovery_score: number }> {
 }
 interface SleepRecord
   extends ScoredRecord<{
-    sleep_performance_percentage: number;
     stage_summary?: {
       total_light_sleep_time_milli: number;
       total_slow_wave_sleep_time_milli: number;
@@ -242,10 +236,6 @@ async function getPage<T>(path: string, token: string): Promise<Page<T>> {
   return JSON.parse(res.text) as Page<T>;
 }
 
-async function getCollection<T>(path: string, token: string): Promise<T[]> {
-  return (await getPage<T>(path, token)).records ?? [];
-}
-
 /** Every record between two times, following WHOOP's 25-per-page cursor. */
 async function getRange<T>(path: string, start: Date, end: Date, token: string): Promise<T[]> {
   const all: T[] = [];
@@ -263,40 +253,6 @@ async function getRange<T>(path: string, start: Date, end: Date, token: string):
   } while (next);
   return all;
 }
-
-async function loadStatus(): Promise<WhoopStatus | null> {
-  if (!whoopConfigured()) return null;
-  try {
-    const token = await getAccessToken();
-    if (!token) return null;
-
-    // Collections come newest first. Today's recovery/sleep can still be
-    // PENDING_SCORE right after waking, so take the newest scored one; skip
-    // naps so a nap doesn't stand in for last night.
-    const [recoveries, sleeps] = await Promise.all([
-      getCollection<RecoveryRecord>("/recovery?limit=5", token),
-      getCollection<SleepRecord>("/activity/sleep?limit=10", token),
-    ]);
-    const recovery = recoveries.find((r) => r.score_state === "SCORED" && r.score);
-    const night = sleeps.find((s) => !s.nap && s.score_state === "SCORED" && s.score);
-
-    if (!recovery && !night) return null;
-    return {
-      recoveryScore: recovery?.score ? Math.round(recovery.score.recovery_score) : null,
-      sleepPerformance: night?.score ? Math.round(night.score.sleep_performance_percentage) : null,
-    };
-  } catch (err) {
-    console.error("WHOOP status unavailable:", err);
-    return null;
-  }
-}
-
-// Cache the whole lookup for 5 minutes, the same refresh rate the card had
-// with Oura, so visitors don't each hit Redis and WHOOP.
-export const fetchWhoopStatus = unstable_cache(loadStatus, ["whoop-status"], {
-  revalidate: 300,
-  tags: ["whoop-status"],
-});
 
 // ---------- A year of nights ----------
 
@@ -370,7 +326,7 @@ async function loadNights(): Promise<WhoopNights> {
 // keeps the last good year on the page instead of blanking it for an hour.
 const cachedNights = unstable_cache(loadNights, ["whoop-nights"], {
   revalidate: 3600,
-  tags: ["whoop-status"],
+  tags: ["whoop-nights"],
 });
 
 export async function fetchWhoopNights(): Promise<WhoopNights | null> {

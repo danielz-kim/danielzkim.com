@@ -1,36 +1,19 @@
 import Image from "next/image";
 import FadeIn from "@/components/FadeIn";
-import LiveClock from "@/components/LiveClock";
-import { fetchWhoopStatus } from "@/lib/whoop-api";
+import NightField from "@/components/night-field/NightField";
+import { fetchWhoopNights } from "@/lib/whoop-api";
 
 const tags = ["biotech/neurotech", "product", "0→1", "UC Berkeley", "Georgia Tech"];
 
-const preRows = [{ label: "Based in", value: "San Francisco, CA" }];
-
-const staticPostRows = [
-  { label: "Focus", value: "Product · Nightfall Health", mono: false },
-  { label: "Studying", value: "M.S. CS · Georgia Tech", mono: false },
-];
-
-function pct(n?: number | null) {
-  return n != null ? `${n}%` : "—";
-}
-
 export default async function Hero() {
-  const whoop = await fetchWhoopStatus();
-
-  const postRows = [
-    ...staticPostRows,
-    { label: "Recovery", value: pct(whoop?.recoveryScore), mono: true },
-    { label: "Sleep Performance", value: pct(whoop?.sleepPerformance), mono: true },
-  ];
+  const nights = await fetchWhoopNights();
 
   return (
     <section
       id="top"
-      className="px-6 md:px-10 pt-32 flex gap-14 items-start flex-wrap"
+      className="px-6 md:px-10 pt-32 flex flex-col lg:flex-row lg:items-center gap-14"
     >
-      <div className="flex-1 basis-[480px] min-w-[320px]">
+      <div className="flex-1 min-w-0">
         <FadeIn delay={0}>
           <Image
             src="/images/profile.jpg"
@@ -47,7 +30,7 @@ export default async function Hero() {
           </h1>
         </FadeIn>
         <FadeIn delay={0.05}>
-          <p className="font-medium text-[clamp(17px,1.7vw,22px)] leading-[1.4] tracking-[-0.015em] text-primary max-w-[54ch] mt-[18px] mb-0">
+          <p className="font-medium text-[clamp(17px,1.7vw,22px)] leading-[1.4] tracking-[-0.015em] text-primary text-balance max-w-[54ch] mt-[18px] mb-0">
             I study how humans are wired, then build things that help them
             flourish.
           </p>
@@ -72,64 +55,11 @@ export default async function Hero() {
         </FadeIn>
       </div>
 
-      <FadeIn delay={0.1} className="flex-none basis-[380px] min-w-[320px]">
-        <div className="border border-border rounded-xl bg-card px-6 py-[22px]">
-          <div className="flex items-center justify-between pb-4 border-b border-border-faint">
-            <span className="label-meta text-tertiary">Live Status</span>
-            <span className="flex items-center gap-[7px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent blink-dot" />
-              <span className="font-mono text-[11px] tracking-[0.08em] text-accent">
-                IN THE LAB
-              </span>
-            </span>
-          </div>
-          <div className="flex flex-col">
-            {preRows.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between py-3.5 border-b border-border-faint"
-              >
-                <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-label">
-                  {row.label}
-                </span>
-                <span className="text-[13px] text-primary">{row.value}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between py-3.5 border-b border-border-faint">
-              <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-label">
-                Local Time
-              </span>
-              <span className="font-mono text-[13px] text-primary">
-                <LiveClock /> PT
-              </span>
-            </div>
-            {postRows.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between py-3.5 border-b border-border-faint"
-              >
-                <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-label">
-                  {row.label}
-                </span>
-                <span
-                  className={
-                    row.mono
-                      ? "font-mono text-[13px] text-primary"
-                      : "text-[13px] text-primary"
-                  }
-                >
-                  {row.value}
-                </span>
-              </div>
-            ))}
-            <div className="font-mono text-[9.5px] text-ghost pt-1.5">
-              {whoop
-                ? "Live from WHOOP · recovery & sleep"
-                : "WHOOP sync unavailable"}
-            </div>
-          </div>
-        </div>
-      </FadeIn>
+      {nights && (
+        <FadeIn delay={0.1} className="flex-1 min-w-0 w-full">
+          <NightField data={nights} />
+        </FadeIn>
+      )}
     </section>
   );
 }

@@ -33,14 +33,22 @@ export interface Grid {
 
 const DAY_MS = 86_400_000;
 const MAX_WEEKS = 53;
-const MIN_PITCH = 15;
+const MIN_PITCH = 12;
+const MIN_PITCH_TOUCH = 15; // phone-width fields need dots you can tap
 export const LABEL_ROW = 26;
 
 const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
-/** Fit as much of the year as stays legible; phones get the recent months. */
-export function gridFor(width: number): Grid {
-  const weeks = Math.max(8, Math.min(MAX_WEEKS, Math.floor(width / MIN_PITCH)));
+/**
+ * Fit as much of the year as stays legible; phones get the recent months. The
+ * field starts at the first recorded night, so a short history gets bigger dots.
+ */
+export function gridFor(width: number, data: WhoopNights): Grid {
+  const fits = Math.floor(width / (width < 480 ? MIN_PITCH_TOUCH : MIN_PITCH));
+  const end = utc(data.end);
+  const days = (end - utc(data.nights[0].date)) / DAY_MS;
+  const recorded = Math.ceil((days - new Date(end).getUTCDay()) / 7) + 1;
+  const weeks = Math.max(16, Math.min(MAX_WEEKS, fits, recorded));
   const pitch = width / weeks;
   return { weeks, pitch, height: pitch * 7 };
 }

@@ -24,8 +24,7 @@ const sections: { heading: string; body: React.ReactNode }[] = [
     body: (
       <>
         The homepage shows data from my own WHOOP account, read through
-        WHOOP&apos;s API. The &quot;Live Status&quot; card shows my recovery
-        score and last night&apos;s sleep performance. The night field shows
+        WHOOP&apos;s API. The night field shows
         about a year of my nights: the date, recovery score, time asleep, and
         when I went to bed and woke up. The integration only connects to my
         account and reads recovery and sleep data, never any other

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   try {
     await exchangeCode(code, whoopRedirectUri(req));
-    revalidateTag("whoop-status");
+    revalidateTag("whoop-nights");
   } catch (err) {
     console.error("WHOOP connect failed:", err);
     return done("error");
