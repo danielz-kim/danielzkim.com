@@ -52,5 +52,15 @@
     "tags": [],
     "url": "chesstwin.danielzkim.com",
     "featured": true
+  },
+  {
+    "name": "FitBowl",
+    "kind": "",
+    "description": "",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "https://www.fitbowl.app/",
+    "featured": true
   }
 ]
