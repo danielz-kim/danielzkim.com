@@ -1121,6 +1121,59 @@ function StatusBadge({ status }: { status: string }) {
 
 // ── main page ─────────────────────────────────────────────────────────────────
 
+function WhoopConnect({ password }: { password: string }) {
+  const [status, setStatus] = useState<"loading" | "unconfigured" | "connected" | "disconnected">(
+    "loading"
+  );
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("whoop");
+    if (result && result !== "connected") setError(`WHOOP sign-in failed (${result})`);
+    apiFetch("/api/admin/whoop", password)
+      .then((r) => r.json())
+      .then((d: { configured: boolean; connected: boolean }) =>
+        setStatus(!d.configured ? "unconfigured" : d.connected ? "connected" : "disconnected")
+      )
+      .catch(() => setStatus("disconnected"));
+  }, [password]);
+
+  async function connect() {
+    setError("");
+    const res = await apiFetch("/api/admin/whoop", password, { method: "POST" });
+    const data = await res.json();
+    if (res.ok && data.url) window.location.href = data.url;
+    else setError(data.error || `Couldn't start WHOOP sign-in (${res.status})`);
+  }
+
+  const label =
+    status === "loading"
+      ? "WHOOP…"
+      : status === "unconfigured"
+      ? "WHOOP not set up"
+      : status === "connected"
+      ? "WHOOP connected · reconnect"
+      : "Connect WHOOP";
+
+  return (
+    <span className="flex items-center gap-2">
+      {error && <span className="text-xs text-red-600">{error}</span>}
+      <button
+        onClick={connect}
+        disabled={status === "loading" || status === "unconfigured"}
+        title={
+          status === "unconfigured"
+            ? "Set WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET and the Upstash Redis env vars"
+            : undefined
+        }
+        className="text-xs text-secondary hover:text-primary transition-colors disabled:opacity-60"
+      >
+        {label}
+      </button>
+    </span>
+  );
+}
+
 export default function AdminPage() {
   const [inputPw, setInputPw] = useState("");
   const [password, setPassword] = useState("");
@@ -1674,6 +1727,8 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
+          <div className="flex items-center gap-5">
+          <WhoopConnect password={password} />
           <button
             onClick={() => {
               setAuthed(false);
@@ -1684,6 +1739,7 @@ export default function AdminPage() {
           >
             Log out
           </button>
+          </div>
         </div>
       </div>
 

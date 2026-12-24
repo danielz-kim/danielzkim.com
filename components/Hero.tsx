@@ -1,7 +1,7 @@
 import Image from "next/image";
 import FadeIn from "@/components/FadeIn";
 import LiveClock from "@/components/LiveClock";
-import { fetchLatestActivity } from "@/lib/oura-api";
+import { fetchWhoopStatus } from "@/lib/whoop-api";
 
 const tags = ["biotech/neurotech", "product", "0→1", "UC Berkeley", "Georgia Tech"];
 
@@ -12,21 +12,17 @@ const staticPostRows = [
   { label: "Studying", value: "M.S. CS · Georgia Tech", mono: false },
 ];
 
-function fmt(n?: number) {
-  return n != null ? n.toLocaleString("en-US") : "—";
+function pct(n?: number | null) {
+  return n != null ? `${n}%` : "—";
 }
 
 export default async function Hero() {
-  const activity = await fetchLatestActivity();
+  const whoop = await fetchWhoopStatus();
 
   const postRows = [
     ...staticPostRows,
-    { label: "Steps Today", value: fmt(activity?.steps), mono: true },
-    {
-      label: "Calories Burned",
-      value: activity ? `${fmt(activity.activeCalories)} kcal` : "—",
-      mono: true,
-    },
+    { label: "Recovery", value: pct(whoop?.recoveryScore), mono: true },
+    { label: "Sleep Performance", value: pct(whoop?.sleepPerformance), mono: true },
   ];
 
   return (
@@ -127,9 +123,9 @@ export default async function Hero() {
               </div>
             ))}
             <div className="font-mono text-[9.5px] text-ghost pt-1.5">
-              {activity
-                ? "Live from Oura · steps & active calories"
-                : "Oura sync unavailable"}
+              {whoop
+                ? "Live from WHOOP · recovery & sleep"
+                : "WHOOP sync unavailable"}
             </div>
           </div>
         </div>
