@@ -69,7 +69,7 @@ export default function NightField({ data }: { data: WhoopNights }) {
   const [view, setView] = useState<View>("year");
   const [selected, setSelected] = useState<number | null>(null);
 
-  const grid = useMemo(() => gridFor(width || 1200), [width]);
+  const grid = useMemo(() => gridFor(width || 640, data), [width, data]);
   const cells = useMemo(() => buildCells(data, grid.weeks), [data, grid.weeks]);
   const layout = useMemo(() => layoutFor(view, cells, grid), [view, cells, grid]);
 
@@ -333,7 +333,7 @@ export default function NightField({ data }: { data: WhoopNights }) {
             Every dot is a night of my sleep.
           </h2>
           <p className="text-[14px] text-secondary mt-1.5 mb-0">
-            {summary.count} nights, averaging {summary.avg}.
+            {summary.count} nights, averaging {summary.avg} · synced from WHOOP
           </p>
         </div>
         <div className="flex gap-5" role="group" aria-label="Arrange nights by">
