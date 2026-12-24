@@ -9,7 +9,7 @@ export const metadata = {
 const links = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/danielzkim/" },
   { label: "Twitter/X", href: "https://x.com/daniel_zkim" },
-  { label: "Newsletter", href: "https://theneurotechnapkin.substack.com/" },
+  { label: "Newsletter", href: "https://thedanscan.substack.com/" },
   { label: "Email", href: "mailto:dzk503@berkeley.edu" },
   {
     label: "Resume ↗",
