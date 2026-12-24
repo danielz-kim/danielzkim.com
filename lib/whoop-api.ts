@@ -17,11 +17,6 @@ export interface WhoopNight {
   recovery: number | null; // 0–100
 }
 
-export interface WhoopNights {
-  end: string; // the day the field ends on, YYYY-MM-DD
-  nights: WhoopNight[]; // oldest first
-}
-
 const AUTH_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
 const TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token";
 const API = "https://api.prod.whoop.com/developer/v2";
@@ -269,7 +264,7 @@ function toLocal(iso: string, offset: string): Date {
 
 const minutesOfDay = (d: Date) => d.getUTCHours() * 60 + d.getUTCMinutes();
 
-async function loadNights(): Promise<WhoopNights> {
+async function loadNights(): Promise<{ nights: WhoopNight[] }> {
   const token = await getAccessToken();
   if (!token) throw new Error("WHOOP is not connected");
 
@@ -317,9 +312,7 @@ async function loadNights(): Promise<WhoopNights> {
   }
 
   const nights = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(now);
-  const last = nights[nights.length - 1]?.date ?? today;
-  return { end: last > today ? last : today, nights };
+  return { nights };
 }
 
 // Failures throw inside the cache so they're never stored: a WHOOP hiccup
@@ -329,11 +322,11 @@ const cachedNights = unstable_cache(loadNights, ["whoop-nights"], {
   tags: ["whoop-nights"],
 });
 
-export async function fetchWhoopNights(): Promise<WhoopNights | null> {
+export async function fetchWhoopNights(): Promise<WhoopNight[] | null> {
   if (!whoopConfigured()) return null;
   try {
-    const data = await cachedNights();
-    return data.nights.length > 0 ? data : null;
+    const { nights } = await cachedNights();
+    return nights.length > 0 ? nights : null;
   } catch (err) {
     console.error("WHOOP nights unavailable:", err);
     return null;

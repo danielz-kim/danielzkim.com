@@ -11,7 +11,7 @@ export default async function Hero() {
   return (
     <section
       id="top"
-      className="px-6 md:px-10 pt-32 flex flex-col lg:flex-row lg:items-center gap-14"
+      className="px-6 md:px-10 pt-32 flex flex-col lg:flex-row lg:items-start gap-14 lg:gap-20"
     >
       <div className="flex-1 min-w-0">
         <FadeIn delay={0}>
@@ -56,8 +56,8 @@ export default async function Hero() {
       </div>
 
       {nights && (
-        <FadeIn delay={0.1} className="flex-1 min-w-0 w-full">
-          <NightField data={nights} />
+        <FadeIn delay={0.1} className="w-full max-w-[460px] lg:w-[38vw] lg:shrink-0">
+          <NightField nights={nights} />
         </FadeIn>
       )}
     </section>
