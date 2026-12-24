@@ -160,8 +160,9 @@ const defaultBook: {
 
 // ── shared input styles ───────────────────────────────────────────────────────
 
+// 16px on phones: iOS zooms the page when a smaller input is focused.
 const inputCls =
-  "w-full border border-neutral-200 rounded px-3 py-2 text-sm text-primary bg-white focus:outline-none focus:border-primary transition-colors";
+  "w-full border border-neutral-200 rounded px-3 py-2 text-base md:text-sm text-primary bg-white focus:outline-none focus:border-primary transition-colors";
 
 const labelCls = "block text-xs text-secondary mb-1";
 
@@ -175,7 +176,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className={labelCls}>{label}</label>
       {children}
     </div>
@@ -254,7 +255,7 @@ function WritingForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Slug">
           <input
             className={inputCls}
@@ -274,7 +275,7 @@ function WritingForm({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Read time">
           <input
             className={inputCls}
@@ -305,7 +306,7 @@ function WritingForm({
 
       <Field label="Content (MDX)">
         <textarea
-          className={`${inputCls} font-mono text-xs resize-y`}
+          className={`${inputCls} font-mono md:text-xs resize-y`}
           rows={20}
           value={form.content}
           onChange={(e) => set("content", e.target.value)}
@@ -372,7 +373,7 @@ function WorkForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Company">
           <input
             className={inputCls}
@@ -391,7 +392,7 @@ function WorkForm({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Slug">
           <input
             className={inputCls}
@@ -441,7 +442,7 @@ function WorkForm({
 
       <Field label="Content (MDX)">
         <textarea
-          className={`${inputCls} font-mono text-xs resize-y`}
+          className={`${inputCls} font-mono md:text-xs resize-y`}
           rows={20}
           value={form.content}
           onChange={(e) => set("content", e.target.value)}
@@ -516,7 +517,7 @@ function WorkEntryForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Role">
           <input
             className={inputCls}
@@ -669,7 +670,7 @@ function ProjectForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Status">
           <select
             className={inputCls}
@@ -731,7 +732,7 @@ function ProjectForm({
 
       <Field label="Case study (Markdown / MDX, optional)">
         <textarea
-          className={`${inputCls} font-mono text-xs resize-y`}
+          className={`${inputCls} font-mono md:text-xs resize-y`}
           rows={14}
           value={form.caseStudy}
           onChange={(e) => set("caseStudy", e.target.value)}
@@ -759,7 +760,7 @@ function StarRating({
           key={n}
           type="button"
           onClick={() => onChange(value === n ? null : n)}
-          className={`text-lg leading-none transition-colors ${
+          className={`text-3xl md:text-lg leading-none transition-colors ${
             value !== null && n <= value ? "text-primary" : "text-inactive hover:text-tertiary"
           }`}
         >
@@ -909,7 +910,7 @@ function BookForm({
         ) : (
           <div className="w-16 h-24 rounded bg-neutral-100 border border-dashed border-neutral-300 shrink-0" />
         )}
-        <div className="flex-1 space-y-4">
+        <div className="flex-1 min-w-0 space-y-4">
           <Field label="Title">
             <input
               className={inputCls}
@@ -938,7 +939,7 @@ function BookForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Status">
           <select
             className={inputCls}
@@ -1006,7 +1007,7 @@ function BookListItem({
       <div
         onPointerDown={(e) => dragControls.start(e)}
         title="Drag to reorder"
-        className="cursor-grab active:cursor-grabbing text-tertiary hover:text-primary shrink-0 select-none touch-none px-1"
+        className="cursor-grab active:cursor-grabbing text-tertiary hover:text-primary shrink-0 select-none touch-none px-2 py-3 -ml-2"
       >
         ⠿
       </div>
@@ -1041,7 +1042,8 @@ function BookListItem({
           e.stopPropagation();
           onDelete();
         }}
-        className="text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
+        aria-label="Delete"
+        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
       >
         ×
       </button>
@@ -1075,7 +1077,7 @@ function WorkHistoryListItem({
       <div
         onPointerDown={(e) => dragControls.start(e)}
         title="Drag to reorder"
-        className="cursor-grab active:cursor-grabbing text-tertiary hover:text-primary shrink-0 select-none touch-none px-1"
+        className="cursor-grab active:cursor-grabbing text-tertiary hover:text-primary shrink-0 select-none touch-none px-2 py-3 -ml-2"
       >
         ⠿
       </div>
@@ -1095,7 +1097,8 @@ function WorkHistoryListItem({
           e.stopPropagation();
           onDelete();
         }}
-        className="text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
+        aria-label="Delete"
+        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
       >
         ×
       </button>
@@ -1121,56 +1124,110 @@ function StatusBadge({ status }: { status: string }) {
 
 // ── main page ─────────────────────────────────────────────────────────────────
 
-function WhoopConnect({ password }: { password: string }) {
-  const [status, setStatus] = useState<"loading" | "unconfigured" | "connected" | "disconnected">(
-    "loading"
-  );
+interface WhoopInfo {
+  configured: boolean;
+  connected: boolean;
+  missing?: string[];
+  redirectUri?: string;
+  error?: string;
+}
+
+function WhoopPanel({ password }: { password: string }) {
+  const [info, setInfo] = useState<WhoopInfo | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState("");
+
+  const loadStatus = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/admin/whoop", password);
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      const data: WhoopInfo = await res.json();
+      setInfo(data);
+      if (data.error) setError(`Couldn't check the connection: ${data.error}`);
+    } catch (err) {
+      setError(`Couldn't load WHOOP status: ${err instanceof Error ? err.message : err}`);
+    }
+  }, [password]);
 
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get("whoop");
     if (result && result !== "connected") setError(`WHOOP sign-in failed (${result})`);
-    apiFetch("/api/admin/whoop", password)
-      .then((r) => r.json())
-      .then((d: { configured: boolean; connected: boolean }) =>
-        setStatus(!d.configured ? "unconfigured" : d.connected ? "connected" : "disconnected")
-      )
-      .catch(() => setStatus("disconnected"));
-  }, [password]);
+    loadStatus();
+  }, [loadStatus]);
 
   async function connect() {
     setError("");
-    const res = await apiFetch("/api/admin/whoop", password, { method: "POST" });
-    const data = await res.json();
-    if (res.ok && data.url) window.location.href = data.url;
-    else setError(data.error || `Couldn't start WHOOP sign-in (${res.status})`);
+    setConnecting(true);
+    try {
+      const res = await apiFetch("/api/admin/whoop", password, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || `status ${res.status}`);
+      window.location.href = data.url;
+    } catch (err) {
+      setError(`Couldn't start WHOOP sign-in: ${err instanceof Error ? err.message : err}`);
+      setConnecting(false);
+    }
   }
 
-  const label =
-    status === "loading"
-      ? "WHOOP…"
-      : status === "unconfigured"
-      ? "WHOOP not set up"
-      : status === "connected"
-      ? "WHOOP connected · reconnect"
-      : "Connect WHOOP";
+  const summary = !info
+    ? error
+      ? "Status unavailable"
+      : "Checking…"
+    : !info.configured
+    ? "Setup needed before you can connect"
+    : info.connected
+    ? "Connected"
+    : "Not connected";
 
   return (
-    <span className="flex items-center gap-2">
-      {error && <span className="text-xs text-red-600">{error}</span>}
-      <button
-        onClick={connect}
-        disabled={status === "loading" || status === "unconfigured"}
-        title={
-          status === "unconfigured"
-            ? "Set WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET and the Upstash Redis env vars"
-            : undefined
-        }
-        className="text-xs text-secondary hover:text-primary transition-colors disabled:opacity-60"
-      >
-        {label}
-      </button>
-    </span>
+    <div className="bg-white border border-neutral-200 rounded-lg p-4 mb-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-primary">WHOOP</p>
+          <p className="text-xs text-secondary mt-0.5">{summary}</p>
+        </div>
+        {info?.configured && (
+          <button
+            onClick={connect}
+            disabled={connecting}
+            className={`text-sm px-4 py-2 rounded shrink-0 disabled:opacity-50 transition-colors ${
+              info.connected
+                ? "border border-neutral-200 text-primary hover:border-neutral-300"
+                : "bg-primary text-white hover:bg-neutral-800"
+            }`}
+          >
+            {connecting ? "Opening…" : info.connected ? "Reconnect" : "Connect WHOOP"}
+          </button>
+        )}
+        {(info ? !info.configured : error) && (
+          <button
+            onClick={() => {
+              setError("");
+              loadStatus();
+            }}
+            className="text-sm px-4 py-2 rounded shrink-0 border border-neutral-200 text-primary hover:border-neutral-300 transition-colors"
+          >
+            Check again
+          </button>
+        )}
+      </div>
+
+      {info && !info.configured && (
+        <div className="mt-3 pt-3 border-t border-neutral-200 text-xs text-secondary space-y-2">
+          <p>Add these environment variables in Vercel, then redeploy:</p>
+          <ul className="space-y-1 font-mono text-primary break-words">
+            {info.missing?.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+          <p>
+            In your WHOOP developer app, register this redirect URL:{" "}
+            <span className="font-mono text-primary break-all">{info.redirectUri}</span>
+          </p>
+        </div>
+      )}
+      {error && <p className="text-xs text-red-600 mt-3 break-words">{error}</p>}
+    </div>
   );
 }
 
@@ -1253,6 +1310,21 @@ export default function AdminPage() {
       setReadingList(await res.json());
     }
   }, [authed, tab, password]);
+
+  const formOpen =
+    editingWriting !== null ||
+    newWriting ||
+    editingWorkIndex !== null ||
+    newWorkEntry ||
+    editingProject !== null ||
+    newProject ||
+    editingBook !== null ||
+    newBook;
+
+  // On phones the form replaces the list, so start it from the top.
+  useEffect(() => {
+    if (formOpen && window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
+  }, [formOpen]);
 
   useEffect(() => {
     loadData();
@@ -1695,6 +1767,17 @@ export default function AdminPage() {
       ? editingProject !== null || newProject
       : editingBook !== null || newBook;
 
+  function closeForm() {
+    setEditingWriting(null);
+    setNewWriting(false);
+    setEditingWorkIndex(null);
+    setNewWorkEntry(false);
+    setEditingProject(null);
+    setNewProject(false);
+    setEditingBook(null);
+    setNewBook(false);
+  }
+
   const listCount =
     tab === "writing"
       ? writingList.length
@@ -1708,16 +1791,16 @@ export default function AdminPage() {
     <div className="min-h-[calc(100vh-3.5rem)] bg-neutral-50 mt-14">
       {/* toolbar */}
       <div className="sticky top-14 z-40 bg-white border-b border-neutral-200">
-        <div className="max-w-[1200px] mx-auto px-6 h-11 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="text-xs font-medium text-tertiary uppercase tracking-wider">
+        <div className="max-w-[1200px] mx-auto px-4 md:px-6 h-11 flex items-center justify-between">
+          <div className="flex items-center gap-4 md:gap-6 h-full">
+            <span className="hidden md:inline text-xs font-medium text-tertiary uppercase tracking-wider">
               Content
             </span>
             {(["writing", "work", "projects", "reading"] as Tab[]).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`text-sm transition-colors ${
+                className={`h-full text-sm transition-colors ${
                   tab === t
                     ? "text-primary font-medium"
                     : "text-secondary hover:text-primary"
@@ -1727,38 +1810,38 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-5">
-          <WhoopConnect password={password} />
           <button
             onClick={() => {
               setAuthed(false);
               setPassword("");
               localStorage.removeItem("admin_pw");
             }}
-            className="text-xs text-secondary hover:text-primary transition-colors"
+            className="h-full text-xs text-secondary hover:text-primary transition-colors"
           >
             Log out
           </button>
-          </div>
         </div>
       </div>
 
       {/* toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-primary text-white text-sm px-4 py-2 rounded shadow-lg">
+        <div className="fixed bottom-6 left-4 right-4 md:left-auto md:right-6 text-center z-50 bg-primary text-white text-sm px-4 py-2 rounded shadow-lg">
           {toast}
         </div>
       )}
 
       {/* content */}
-      <div className="max-w-[1200px] mx-auto px-6 py-6">
+      <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-4 md:py-6">
+        <div className={showForm ? "hidden md:block" : ""}>
+          <WhoopPanel password={password} />
+        </div>
         <div
           className={`grid gap-6 items-start ${
-            showForm ? "grid-cols-[300px_1fr]" : "grid-cols-1"
+            showForm ? "grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)]" : "grid-cols-1"
           }`}
         >
-          {/* left: list */}
-          <div className="space-y-2">
+          {/* left: list (phones show either the list or the form) */}
+          <div className={`space-y-2 ${showForm ? "hidden md:block" : ""}`}>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs text-tertiary">
                 {listCount}{" "}
@@ -1791,7 +1874,7 @@ export default function AdminPage() {
                     setNewBook(true);
                   }
                 }}
-                className="text-xs bg-primary text-white px-3 py-1.5 rounded hover:bg-neutral-800 transition-colors"
+                className="text-xs bg-primary text-white px-4 md:px-3 py-2.5 md:py-1.5 rounded hover:bg-neutral-800 transition-colors"
               >
                 + New
               </button>
@@ -1820,7 +1903,8 @@ export default function AdminPage() {
                         e.stopPropagation();
                         deleteWriting(item.slug);
                       }}
-                      className="text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
+                      aria-label="Delete"
+        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
                     >
                       ×
                     </button>
@@ -1876,7 +1960,8 @@ export default function AdminPage() {
                         e.stopPropagation();
                         deleteProject(item.name);
                       }}
-                      className="text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
+                      aria-label="Delete"
+        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
                     >
                       ×
                     </button>
@@ -1907,7 +1992,13 @@ export default function AdminPage() {
 
           {/* right: form */}
           {showForm && (
-            <div className="bg-white border border-neutral-200 rounded-lg p-6 shadow-sm">
+            <div className="bg-white border border-neutral-200 rounded-lg p-4 md:p-6 shadow-sm">
+              <button
+                onClick={closeForm}
+                className="md:hidden -mt-2 mb-2 py-2 text-sm text-secondary"
+              >
+                ← Back to list
+              </button>
               {tab === "writing" && (editingWriting !== null || newWriting) && (
                 <WritingForm
                   form={writingForm}
@@ -1915,10 +2006,7 @@ export default function AdminPage() {
                   isNew={newWriting}
                   saving={saving}
                   onSave={saveWriting}
-                  onCancel={() => {
-                    setEditingWriting(null);
-                    setNewWriting(false);
-                  }}
+                  onCancel={closeForm}
                 />
               )}
               {tab === "work" && (editingWorkIndex !== null || newWorkEntry) && (
@@ -1928,10 +2016,7 @@ export default function AdminPage() {
                   isNew={newWorkEntry}
                   saving={saving}
                   onSave={saveWorkEntry}
-                  onCancel={() => {
-                    setEditingWorkIndex(null);
-                    setNewWorkEntry(false);
-                  }}
+                  onCancel={closeForm}
                   showCaseStudyEditor={showCaseStudyEditor}
                   caseStudyIsNew={caseStudyIsNew}
                   caseStudyForm={caseStudyForm}
@@ -1950,10 +2035,7 @@ export default function AdminPage() {
                   isNew={newProject}
                   saving={saving}
                   onSave={saveProject}
-                  onCancel={() => {
-                    setEditingProject(null);
-                    setNewProject(false);
-                  }}
+                  onCancel={closeForm}
                 />
               )}
               {tab === "reading" && (editingBook !== null || newBook) && (
@@ -1963,10 +2045,7 @@ export default function AdminPage() {
                   isNew={newBook}
                   saving={saving}
                   onSave={saveBook}
-                  onCancel={() => {
-                    setEditingBook(null);
-                    setNewBook(false);
-                  }}
+                  onCancel={closeForm}
                 />
               )}
             </div>

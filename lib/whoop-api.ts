@@ -92,8 +92,17 @@ function clientCreds() {
   return { id, secret };
 }
 
+/** What still has to be set up before WHOOP can be connected, by env var name. */
+export function missingWhoopConfig(): string[] {
+  const missing: string[] = [];
+  if (!process.env.WHOOP_CLIENT_ID) missing.push("WHOOP_CLIENT_ID");
+  if (!process.env.WHOOP_CLIENT_SECRET) missing.push("WHOOP_CLIENT_SECRET");
+  if (!redisConfig()) missing.push("KV_REST_API_URL and KV_REST_API_TOKEN (Upstash Redis)");
+  return missing;
+}
+
 export function whoopConfigured() {
-  return Boolean(process.env.WHOOP_CLIENT_ID && process.env.WHOOP_CLIENT_SECRET && redisConfig());
+  return missingWhoopConfig().length === 0;
 }
 
 export function buildAuthorizeUrl(redirectUri: string, state: string) {
