@@ -1,8 +1,8 @@
-import { getAllWriting } from "@/lib/mdx";
+import { getWritingList } from "@/lib/substack";
 import WritingList from "@/components/WritingList";
 
-export default function WritingSection() {
-  const posts = getAllWriting();
+export default async function WritingSection() {
+  const posts = await getWritingList();
 
   return (
     <section id="signal" className="px-6 md:px-10 pt-24 md:pt-[104px]">

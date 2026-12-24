@@ -1,4 +1,4 @@
-import { getAllWriting } from "@/lib/mdx";
+import { getWritingList } from "@/lib/substack";
 import WritingList from "@/components/WritingList";
 import FadeIn from "@/components/FadeIn";
 
@@ -8,8 +8,8 @@ export const metadata = {
     "Thinking out loud on neuroscience, product, human performance, and everything in between.",
 };
 
-export default function WritingPage() {
-  const posts = getAllWriting();
+export default async function WritingPage() {
+  const posts = await getWritingList();
 
   return (
     <div className="pt-28 pb-24">
