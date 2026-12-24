@@ -13,6 +13,20 @@ export interface WhoopStatus {
   sleepPerformance: number | null; // 0–100
 }
 
+/** One night, reduced to the fields the public Night Field shows. */
+export interface WhoopNight {
+  date: string; // local calendar day of waking, YYYY-MM-DD
+  asleepMin: number;
+  bed: number; // local minutes after midnight
+  wake: number; // local minutes after midnight
+  recovery: number | null; // 0–100
+}
+
+export interface WhoopNights {
+  end: string; // the day the field ends on, YYYY-MM-DD
+  nights: WhoopNight[]; // oldest first
+}
+
 const AUTH_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
 const TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token";
 const API = "https://api.prod.whoop.com/developer/v2";
@@ -198,15 +212,56 @@ interface ScoredRecord<S> {
   score_state: "SCORED" | "PENDING_SCORE" | "UNSCORABLE";
   score?: S;
 }
-type RecoveryRecord = ScoredRecord<{ recovery_score: number }>;
-interface SleepRecord extends ScoredRecord<{ sleep_performance_percentage: number }> {
+interface RecoveryRecord extends ScoredRecord<{ recovery_score: number }> {
+  sleep_id: string;
+}
+interface SleepRecord
+  extends ScoredRecord<{
+    sleep_performance_percentage: number;
+    stage_summary?: {
+      total_light_sleep_time_milli: number;
+      total_slow_wave_sleep_time_milli: number;
+      total_rem_sleep_time_milli: number;
+    };
+  }> {
+  id: string;
   nap: boolean;
+  start: string;
+  end: string;
+  timezone_offset: string; // "-08:00", or "Z"
+}
+
+interface Page<T> {
+  records?: T[];
+  next_token?: string | null;
+}
+
+async function getPage<T>(path: string, token: string): Promise<Page<T>> {
+  const res = await send(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!ok(res.status)) throw new Error(`WHOOP ${path} failed: ${res.status}`);
+  return JSON.parse(res.text) as Page<T>;
 }
 
 async function getCollection<T>(path: string, token: string): Promise<T[]> {
-  const res = await send(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!ok(res.status)) throw new Error(`WHOOP ${path} failed: ${res.status}`);
-  return (JSON.parse(res.text) as { records?: T[] }).records ?? [];
+  return (await getPage<T>(path, token)).records ?? [];
+}
+
+/** Every record between two times, following WHOOP's 25-per-page cursor. */
+async function getRange<T>(path: string, start: Date, end: Date, token: string): Promise<T[]> {
+  const all: T[] = [];
+  let next: string | null | undefined;
+  do {
+    const params = new URLSearchParams({
+      limit: "25",
+      start: start.toISOString(),
+      end: end.toISOString(),
+    });
+    if (next) params.set("nextToken", next);
+    const page = await getPage<T>(`${path}?${params}`, token);
+    all.push(...(page.records ?? []));
+    next = page.next_token;
+  } while (next);
+  return all;
 }
 
 async function loadStatus(): Promise<WhoopStatus | null> {
@@ -242,3 +297,89 @@ export const fetchWhoopStatus = unstable_cache(loadStatus, ["whoop-status"], {
   revalidate: 300,
   tags: ["whoop-status"],
 });
+
+// ---------- A year of nights ----------
+
+const DAY_MS = 86_400_000;
+const HISTORY_DAYS = 378; // 53 weeks plus slack for the partial first week
+const HISTORY_CHUNKS = 4;
+
+/** Shift a UTC timestamp by WHOOP's offset, so its UTC fields read as local time. */
+function toLocal(iso: string, offset: string): Date {
+  const m = /^([+-])(\d{2}):?(\d{2})$/.exec(offset);
+  const minutes = m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
+  return new Date(Date.parse(iso) + minutes * 60_000);
+}
+
+const minutesOfDay = (d: Date) => d.getUTCHours() * 60 + d.getUTCMinutes();
+
+async function loadNights(): Promise<WhoopNights> {
+  const token = await getAccessToken();
+  if (!token) throw new Error("WHOOP is not connected");
+
+  // Pages within a range are sequential, so split the year and fetch the
+  // pieces side by side. About 32 requests, well under WHOOP's 100 a minute.
+  const now = Date.now();
+  const span = (HISTORY_DAYS * DAY_MS) / HISTORY_CHUNKS;
+  const chunks = Array.from({ length: HISTORY_CHUNKS }, (_, i) => ({
+    start: new Date(now - (i + 1) * span),
+    end: new Date(now - i * span),
+  }));
+  const [recoveries, sleeps] = await Promise.all([
+    Promise.all(chunks.map((c) => getRange<RecoveryRecord>("/recovery", c.start, c.end, token))),
+    Promise.all(chunks.map((c) => getRange<SleepRecord>("/activity/sleep", c.start, c.end, token))),
+  ]);
+
+  const recoveryBySleep = new Map<string, number>();
+  for (const r of recoveries.flat()) {
+    if (r.score_state === "SCORED" && r.score) {
+      recoveryBySleep.set(r.sleep_id, Math.round(r.score.recovery_score));
+    }
+  }
+
+  // Keyed by day: a sleep on a chunk boundary comes back twice, and a broken
+  // night can be two sleeps. Keep the longest.
+  const byDate = new Map<string, WhoopNight>();
+  for (const s of sleeps.flat()) {
+    const stages = s.score?.stage_summary;
+    if (s.nap || s.score_state !== "SCORED" || !stages) continue;
+    const wake = toLocal(s.end, s.timezone_offset);
+    const night: WhoopNight = {
+      date: wake.toISOString().slice(0, 10),
+      asleepMin: Math.round(
+        (stages.total_light_sleep_time_milli +
+          stages.total_slow_wave_sleep_time_milli +
+          stages.total_rem_sleep_time_milli) /
+          60_000
+      ),
+      bed: minutesOfDay(toLocal(s.start, s.timezone_offset)),
+      wake: minutesOfDay(wake),
+      recovery: recoveryBySleep.get(s.id) ?? null,
+    };
+    const existing = byDate.get(night.date);
+    if (!existing || night.asleepMin > existing.asleepMin) byDate.set(night.date, night);
+  }
+
+  const nights = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(now);
+  const last = nights[nights.length - 1]?.date ?? today;
+  return { end: last > today ? last : today, nights };
+}
+
+// Failures throw inside the cache so they're never stored: a WHOOP hiccup
+// keeps the last good year on the page instead of blanking it for an hour.
+const cachedNights = unstable_cache(loadNights, ["whoop-nights"], {
+  revalidate: 3600,
+  tags: ["whoop-status"],
+});
+
+export async function fetchWhoopNights(): Promise<WhoopNights | null> {
+  if (!whoopConfigured()) return null;
+  try {
+    const data = await cachedNights();
+    return data.nights.length > 0 ? data : null;
+  } catch (err) {
+    console.error("WHOOP nights unavailable:", err);
+    return null;
+  }
+}

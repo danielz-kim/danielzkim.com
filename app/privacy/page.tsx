@@ -23,11 +23,13 @@ const sections: { heading: string; body: React.ReactNode }[] = [
     heading: "WHOOP data",
     body: (
       <>
-        The &quot;Live Status&quot; card on the homepage shows my own recovery
-        score and last night&apos;s sleep performance, read from my personal
-        WHOOP account through WHOOP&apos;s API. The integration only connects
-        to my account: it reads recovery and sleep data, never any other
-        person&apos;s, and shows only those two percentages publicly. The
+        The homepage shows data from my own WHOOP account, read through
+        WHOOP&apos;s API. The &quot;Live Status&quot; card shows my recovery
+        score and last night&apos;s sleep performance. The night field shows
+        about a year of my nights: the date, recovery score, time asleep, and
+        when I went to bed and woke up. The integration only connects to my
+        account and reads recovery and sleep data, never any other
+        person&apos;s, and those are the only fields shown publicly. The
         sign-in tokens WHOOP issues are kept in a private database so the
         numbers stay up to date. Nothing from WHOOP is sold, shared, or used
         for anything else, and I can disconnect it at any time.
