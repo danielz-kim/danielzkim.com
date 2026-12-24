@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { WritingMeta } from "@/lib/types";
+import type { WritingListItem } from "@/lib/types";
 
 interface Props {
-  posts: WritingMeta[];
+  posts: WritingListItem[];
 }
 
 function formatDate(dateStr: string): string {
@@ -30,12 +30,20 @@ export default function WritingList({ posts }: Props) {
     <div>
       {posts.map((post) => (
         <Link
-          key={post.slug}
-          href={`/writing/${post.slug}`}
+          key={post.href}
+          href={post.href}
+          {...(post.source && { target: "_blank", rel: "noopener noreferrer" })}
           className="flex items-baseline justify-between gap-6 py-[26px] border-t border-border-light no-underline text-inherit"
         >
-          <span className="font-medium text-[clamp(17px,1.8vw,21px)] leading-[1.3] tracking-[-0.015em] text-primary">
-            {post.title}
+          <span className="flex items-center gap-x-3 gap-y-2 flex-wrap">
+            <span className="font-medium text-[clamp(17px,1.8vw,21px)] leading-[1.3] tracking-[-0.015em] text-primary">
+              {post.title}
+            </span>
+            {post.source && (
+              <span className="font-mono text-[10px] tracking-[0.1em] uppercase px-2.5 py-1 rounded-full bg-card text-muted border border-[#dcdcdc]">
+                {post.source}
+              </span>
+            )}
           </span>
           <span className="font-mono text-[11px] tracking-[0.06em] text-label whitespace-nowrap">
             {formatDate(post.date)}
