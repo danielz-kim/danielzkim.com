@@ -8,7 +8,7 @@ const EMAIL = "dzk503@berkeley.edu";
 const socials = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/danielzkim/" },
   { label: "Twitter", href: "https://x.com/daniel_zkim" },
-  { label: "Newsletter", href: "https://theneurotechnapkin.substack.com/" },
+  { label: "Newsletter", href: "https://thedanscan.substack.com/" },
   {
     label: "Resume",
     href: "https://drive.google.com/file/d/1p63gdl-aifPjrtCgJ7ILW-nPGQy-ciKi/view?usp=sharing",
