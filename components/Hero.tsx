@@ -1,12 +1,14 @@
 import Image from "next/image";
 import FadeIn from "@/components/FadeIn";
 import NightField from "@/components/night-field/NightField";
+import { sampleNights, sampleNightsAllowed } from "@/lib/sample-nights";
 import { fetchWhoopNights } from "@/lib/whoop-api";
 
 const tags = ["biotech/neurotech", "product", "0→1", "UC Berkeley", "Georgia Tech"];
 
 export default async function Hero() {
-  const nights = await fetchWhoopNights();
+  const synced = await fetchWhoopNights();
+  const nights = synced ?? (sampleNightsAllowed ? sampleNights() : null);
 
   return (
     <section
@@ -57,7 +59,7 @@ export default async function Hero() {
 
       {nights && (
         <FadeIn delay={0.1} className="w-full max-w-[460px] lg:w-[38vw] lg:shrink-0">
-          <NightField nights={nights} />
+          <NightField nights={nights} sample={!synced} />
         </FadeIn>
       )}
     </section>

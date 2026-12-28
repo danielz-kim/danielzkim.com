@@ -75,7 +75,13 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function NightField({ nights }: { nights: WhoopNight[] }) {
+export default function NightField({
+  nights,
+  sample = false,
+}: {
+  nights: WhoopNight[];
+  sample?: boolean; // made-up nights, on previews only
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState(0);
   const [open, setOpen] = useState(false);
@@ -469,6 +475,7 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
               </p>
               <p className="text-[14px] leading-[1.6] text-secondary mt-2 mb-0">
                 {nights.length} nights so far, averaging {average}. Pick a dot to see that night.
+                {sample && " (Preview only: these are made-up nights.)"}
               </p>
 
               <div className="flex items-center gap-5 mt-3" role="group" aria-label="Sort dots by">
