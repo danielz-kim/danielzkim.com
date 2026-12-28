@@ -16,10 +16,23 @@ const parser = new XMLParser({
 
 interface FeedItem {
   title?: string;
+  description?: string; // the post's subtitle
   link?: string;
   pubDate?: string;
   enclosure?: { "@_url"?: string };
 }
+
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Substack escapes punctuation inside CDATA, which the XML parser leaves alone. */
+const unescape = (text: string) =>
+  text
+    .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (match, dec, hex, name) => {
+      if (name) return NAMED[name] ?? match;
+      const code = dec ? parseInt(dec, 10) : parseInt(hex, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .trim();
 
 /**
  * A post's cover picture. The feed links to a processed copy with the original's
@@ -45,14 +58,15 @@ async function fetchFeed(): Promise<WritingListItem[]> {
 
   const items: FeedItem[] = channel.item ?? [];
   return items.flatMap((item) => {
-    const { title, link, pubDate } = item;
+    const { title, description, link, pubDate } = item;
     const date = new Date(pubDate ?? "");
     if (!title || !link?.startsWith("https://") || isNaN(date.getTime())) {
       return [];
     }
     return [
       {
-        title,
+        title: unescape(title),
+        subtitle: (description && unescape(description)) || undefined,
         href: link,
         date: date.toISOString(),
         source: "The Dan Scan",
@@ -64,7 +78,7 @@ async function fetchFeed(): Promise<WritingListItem[]> {
 
 // fetchFeed throws on failure so that a bad response is never cached: while
 // Substack is down, unstable_cache keeps serving the last good list.
-const getCachedFeed = unstable_cache(fetchFeed, ["substack-feed-covers"], {
+const getCachedFeed = unstable_cache(fetchFeed, ["substack-feed-text"], {
   revalidate: REVALIDATE_SECONDS,
 });
 
