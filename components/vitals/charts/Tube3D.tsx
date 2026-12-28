@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ProgressBar from "./ProgressBar";
 import ProgressRing from "./ProgressRing";
+import { createProgram } from "./gl";
 import { EXTENT, OUTER, TUBE, VERTEX, fragment, type Shape } from "./tube-shader";
 
 interface Props {
@@ -16,23 +17,6 @@ const MAX_TILT = 0.55; // radians
 const FILL_SECONDS = 1.4;
 const OVERFLOW = EXTENT / OUTER; // canvas size relative to the ring, for its shadow
 const BAR_MARGIN = 26; // px of canvas around a bar, for its shadow
-
-function createProgram(gl: WebGLRenderingContext, shape: Shape) {
-  const program = gl.createProgram();
-  if (!program) return null;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, fragment(shape)],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
-}
 
 /**
  * Fills whatever box it's put in. A ring leans with the pointer and spins on
@@ -48,20 +32,13 @@ export default function Tube3D({ shape, percent, tone }: Props) {
     const box = boxRef.current;
     if (!canvas || !box) return;
     const gl = canvas.getContext("webgl", { antialias: false });
-    const program = gl && createProgram(gl, shape);
+    const program = gl && createProgram(gl, VERTEX, fragment(shape));
     if (!gl || !program) {
       setFlat(true);
       return;
     }
 
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const corner = gl.getAttribLocation(program, "corner");
-    gl.enableVertexAttribArray(corner);
-    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    const uniform = (name: string) => gl.getUniformLocation(program, name);
+    const { uniform } = program;
     const u = {
       extent: uniform("extent"),
       span: uniform("span"),
@@ -193,8 +170,7 @@ export default function Tube3D({ shape, percent, tone }: Props) {
       document.documentElement.removeEventListener("pointerleave", onLeave);
       box.removeEventListener("click", onDown);
       canvas.removeEventListener("webglcontextlost", onLost);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
+      program.dispose();
     };
   }, [shape, percent, tone]);
 

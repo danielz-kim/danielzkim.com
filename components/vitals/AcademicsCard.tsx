@@ -1,3 +1,4 @@
+import Text3D from "./Text3D";
 import ProgressBar from "./charts/ProgressBar";
 
 export default function AcademicsCard() {
@@ -16,9 +17,9 @@ export default function AcademicsCard() {
       </div>
 
       <div className="flex-1 flex flex-col justify-center">
-        <span className="font-mono text-[clamp(30px,3vw,36px)] tracking-[-0.02em] leading-none text-primary">
+        <Text3D className="font-bold text-[72px] lg:text-[96px] tracking-[-0.02em] text-primary">
           24
-        </span>
+        </Text3D>
         <span className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase text-tertiary mt-2.5">
           Units, One Semester
         </span>

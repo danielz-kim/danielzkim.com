@@ -1,3 +1,4 @@
+import Text3D from "./Text3D";
 export default function NightfallCard() {
   return (
     <div className="px-[30px] py-6 flex flex-col h-full">
@@ -12,9 +13,9 @@ export default function NightfallCard() {
           </span>
         </span>
       </div>
-      <span className="font-semibold text-[19px] tracking-[-0.01em] text-primary mt-3.5">
+      <Text3D className="font-bold text-[30px] lg:text-[34px] tracking-[-0.01em] text-primary mt-3">
         1st Hire
-      </span>
+      </Text3D>
       <span className="text-[12.5px] text-muted leading-snug mt-auto pt-3.5">
         Khosla-backed · w/ Dr. Matthew Walker
       </span>
