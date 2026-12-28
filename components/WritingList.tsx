@@ -34,9 +34,9 @@ export default function WritingList({ posts }: Props) {
           {...(post.source && { target: "_blank", rel: "noopener noreferrer" })}
           className="group flex flex-col sm:flex-row gap-6 border border-border rounded-xl p-5 bg-card no-underline text-inherit"
         >
-          {/* A framed print: the whole picture, with a white mat around it. */}
+          {/* The whole picture, uncropped, blending into the white card. */}
           {post.cover && (
-            <div className="aspect-square sm:w-[44%] sm:max-w-[340px] shrink-0 self-start w-full border border-border rounded-lg bg-white p-4">
+            <div className="aspect-square sm:w-[44%] sm:max-w-[340px] shrink-0 self-start w-full p-2">
               <div className="relative w-full h-full">
                 <Image
                   src={post.cover}
