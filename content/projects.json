@@ -67,12 +67,13 @@
   {
     "name": "Chess Twin",
     "kind": "",
-    "description": "Create a chess bot that plays like you based off of your chess.com games.",
+    "description": "Created a platform where you can train a chess bot on your own games to play like you. ",
     "status": "active",
     "stat": null,
     "tags": [],
     "url": "https://chesstwin.danielzkim.com/",
-    "featured": true
+    "featured": true,
+    "previewImage": "/images/projects/chess-twin-my7qhiiv.png"
   },
   {
     "name": "FitBowl",
