@@ -9,7 +9,8 @@ export interface Vec3 {
 }
 
 export interface Camera {
-  size: number; // side of the square
+  width: number;
+  height: number;
   tiltX: number; // radians, around the horizontal axis
   tiltY: number; // radians, around the vertical axis
 }
@@ -18,18 +19,19 @@ export interface Projected extends Vec3 {
   scale: number;
 }
 
-const DISTANCE = 2.1; // camera distance, in squares
+/** Camera distance. Wide fields are seen from further back, so edges stay calm. */
+const distance = (width: number) => Math.max(960, width * 1.5);
 
-/** Turn the square around its center, then apply perspective. */
-export function project(p: Vec3, { size, tiltX, tiltY }: Camera): Projected {
-  const cx = p.x - size / 2;
-  const cy = p.y - size / 2;
+/** Turn the field around its center, then apply perspective. */
+export function project(p: Vec3, { width, height, tiltX, tiltY }: Camera): Projected {
+  const cx = p.x - width / 2;
+  const cy = p.y - height / 2;
   const x = cx * Math.cos(tiltY) + p.z * Math.sin(tiltY);
   const z1 = p.z * Math.cos(tiltY) - cx * Math.sin(tiltY);
   const y = cy * Math.cos(tiltX) - z1 * Math.sin(tiltX);
   const z = z1 * Math.cos(tiltX) + cy * Math.sin(tiltX);
-  const scale = (size * DISTANCE) / (size * DISTANCE - z);
-  return { x: size / 2 + x * scale, y: size / 2 + y * scale, z, scale };
+  const scale = distance(width) / (distance(width) - z);
+  return { x: width / 2 + x * scale, y: height / 2 + y * scale, z, scale };
 }
 
 const gray = (v: number, a = 1) => {

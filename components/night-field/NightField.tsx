@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { clsx } from "clsx";
 import type { WhoopNight } from "@/lib/whoop-api";
-import { LABEL_ROW, columnsFor, layoutFor, type View } from "./layout";
+import { LABEL_ROW, gridFor, layoutFor, type View } from "./layout";
 import { drawShadow, drawSphere, project, type Camera, type Vec3 } from "./scene";
 
 const VIEWS: { id: View; label: string }[] = [
@@ -15,7 +15,8 @@ const VIEWS: { id: View; label: string }[] = [
 
 const EMPTY = "#d4d4d2";
 const BLEED = 40; // canvas margin around the dots, so lifted ones aren't clipped
-const MAX_TILT = 0.26; // radians the square leans towards the pointer
+const MAX_TILT = 0.26; // radians the field leans towards the pointer
+const MAX_SWING = 60; // px an edge may tip in depth, so wide fields lean less
 const PICK_LIFT = 1.9; // how far the picked dot rises, in dot spacings
 const RIPPLE_SPEED = 620; // px per second
 const RIPPLE_LIFE = 1.6; // seconds
@@ -32,13 +33,20 @@ interface Dot {
   wake: number; // when this dot starts moving, in seconds
 }
 
-/** The square leans towards the pointer, less so while it's being read. */
-const leanTo = (pointer: { x: number; y: number }, size: number, open: boolean): Camera => {
-  const lean = MAX_TILT * (open ? 0.45 : 1);
+const maxLean = (length: number) => Math.min(MAX_TILT, (2 * MAX_SWING) / length);
+
+/** The field leans towards the pointer, less so while it's being read. */
+const leanTo = (
+  pointer: { x: number; y: number },
+  { width, height }: { width: number; height: number },
+  open: boolean
+): Camera => {
+  const ease = open ? 0.45 : 1;
   return {
-    size,
-    tiltX: (pointer.y / size - 0.5) * 2 * lean,
-    tiltY: (pointer.x / size - 0.5) * 2 * lean,
+    width,
+    height,
+    tiltX: (pointer.y / height - 0.5) * 2 * maxLean(height) * ease,
+    tiltY: (pointer.x / width - 0.5) * 2 * maxLean(width) * ease,
   };
 };
 
@@ -83,15 +91,15 @@ export default function NightField({
   sample?: boolean; // made-up nights, on previews only
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [size, setSize] = useState(0);
+  const [measured, setMeasured] = useState(0);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("date");
   const [selected, setSelected] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
 
-  const cols = columnsFor(nights.length);
-  const pitch = (size || 440) / cols;
-  const layout = useMemo(() => layoutFor(view, nights, cols, pitch), [view, nights, cols, pitch]);
+  const grid = useMemo(() => gridFor(nights.length, measured || 640), [nights.length, measured]);
+  const { cols, pitch, width, height } = grid;
+  const layout = useMemo(() => layoutFor(view, nights, grid), [view, nights, grid]);
 
   const current = selected ?? nights.length - 1;
   const night = nights[current];
@@ -108,7 +116,7 @@ export default function NightField({
     ripples: [] as { x: number; y: number; t: number }[],
     selected: null as number | null,
     open: false,
-    camera: { size: 0, tiltX: 0, tiltY: 0 } as Camera,
+    camera: { width: 0, height: 0, tiltX: 0, tiltY: 0 } as Camera,
     light: null as Vec3 | null,
     revealed: false,
     kick: () => {},
@@ -118,7 +126,7 @@ export default function NightField({
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const measure = () => setSize(canvas.clientWidth - BLEED * 2);
+    const measure = () => setMeasured(canvas.clientWidth - BLEED * 2);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(canvas);
@@ -126,7 +134,7 @@ export default function NightField({
   }, []);
 
   useEffect(() => {
-    if (!size) return;
+    if (!measured) return;
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const s = sim.current;
@@ -135,30 +143,36 @@ export default function NightField({
     const fontFamily = getComputedStyle(canvas).fontFamily;
     const tones = nights.map((n) => toneOf(n.recovery));
     const paint = targets.map((_, i) => i);
-    s.camera.size = size;
+    Object.assign(s.camera, { width, height });
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round((size + BLEED * 2) * dpr);
-    canvas.height = Math.round((size + BLEED * 2) * dpr);
-    const fromCenter = (p: { x: number; y: number }) => Math.hypot(p.x - size / 2, p.y - size / 2) / size;
+    canvas.width = Math.round((width + BLEED * 2) * dpr);
+    canvas.height = Math.round((height + BLEED * 2) * dpr);
+    const fromCenter = (p: { x: number; y: number }) =>
+      Math.hypot(p.x - width / 2, p.y - height / 2);
+    // 0 in the middle, 1 in the corners: staggers the entrance and rearranging.
+    const spread = (p: { x: number; y: number }) => (fromCenter(p) * 2) / Math.hypot(width, height);
 
     const now = performance.now() / 1000;
-    if (s.dots.length !== targets.length) {
-      s.dots = targets.map((t) => ({
-        ...t,
-        z: -pitch * 3,
-        r: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        vr: 0,
-        wake: Infinity,
-      }));
-      s.revealed = false;
-    } else if (s.revealed) {
+    if (s.revealed) {
       // A change of view leaves from the center outwards.
-      s.dots.forEach((d) => (d.wake = now + fromCenter(d) * 0.35));
+      s.dots.forEach((d) => (d.wake = now + spread(d) * 0.3));
     }
+    // Nights keep their dot when a resize changes the grid; only the number of
+    // spare slots after them differs.
+    s.dots = targets.map(
+      (t, i) =>
+        s.dots[i] ?? {
+          ...t,
+          z: -pitch * 3,
+          r: 0,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          vr: 0,
+          wake: s.revealed ? now : Infinity,
+        }
+    );
 
     let frame = 0;
     let last = 0;
@@ -167,8 +181,8 @@ export default function NightField({
     // The light hangs above the pointer, or up and to the left without one.
     const lightHome = (): Vec3 =>
       s.pointer && !reduced.matches
-        ? { ...s.pointer, z: size * 0.45 }
-        : { x: size * 0.1, y: -size * 0.15, z: size * 0.75 };
+        ? { ...s.pointer, z: 210 }
+        : { x: width * 0.1, y: -70, z: Math.max(345, width * 0.5) };
     s.light ??= lightHome();
 
     /** Ease the camera and light. Returns whether they're still travelling. */
@@ -178,16 +192,16 @@ export default function NightField({
       let tiltX = 0;
       let tiltY = 0;
       if (!reduced.matches && s.pointer) {
-        ({ tiltX, tiltY } = leanTo(s.pointer, size, s.open));
+        ({ tiltX, tiltY } = leanTo(s.pointer, grid, s.open));
       } else if (!reduced.matches && !s.open) {
-        tiltY = Math.sin(t * 0.45) * MAX_TILT * 0.6;
-        tiltX = Math.cos(t * 0.36) * MAX_TILT * 0.45;
+        tiltY = Math.sin(t * 0.45) * maxLean(width) * 0.6;
+        tiltX = Math.cos(t * 0.36) * maxLean(height) * 0.45;
       }
       const goal = lightHome();
       const ease = reduced.matches ? 1 : 1 - Math.exp(-dt * 6);
       const gap =
-        Math.abs(tiltX - camera.tiltX) * size +
-        Math.abs(tiltY - camera.tiltY) * size +
+        Math.abs(tiltX - camera.tiltX) * height +
+        Math.abs(tiltY - camera.tiltY) * width +
         Math.abs(goal.x - light.x) +
         Math.abs(goal.y - light.y) +
         Math.abs(goal.z - light.z);
@@ -223,7 +237,7 @@ export default function NightField({
           // explanation is open the dots settle, so size means only sleep.
           if (!s.open) {
             moving = true;
-            if (!picked) tz += pitch * (0.75 + 0.75 * Math.sin(t * 1.5 - fromCenter(home) * 9));
+            if (!picked) tz += pitch * (0.75 + 0.75 * Math.sin(t * 1.5 - fromCenter(home) / 51));
           }
           if (s.pointer && !picked) {
             const at = project({ ...home, z: 0 }, s.camera);
@@ -271,7 +285,7 @@ export default function NightField({
 
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size + BLEED * 2, size + BLEED * 2);
+      ctx.clearRect(0, 0, width + BLEED * 2, height + BLEED * 2);
       ctx.translate(BLEED, BLEED);
       const light = s.light!;
       const placed = s.dots.map((d) => project(d, s.camera));
@@ -303,7 +317,7 @@ export default function NightField({
       ctx.textBaseline = "alphabetic";
       labels.forEach((l) => {
         ctx.textAlign = l.align;
-        ctx.fillText(l.text, l.x, size + LABEL_ROW - 6);
+        ctx.fillText(l.text, l.x, height + LABEL_ROW - 6);
       });
     };
 
@@ -332,7 +346,7 @@ export default function NightField({
         s.revealed = true;
         const t = performance.now() / 1000;
         s.dots.forEach((d, i) => {
-          d.wake = reduced.matches ? 0 : t + 0.25 + fromCenter(targets[i]) * 1.3;
+          d.wake = reduced.matches ? 0 : t + 0.25 + spread(targets[i]);
         });
       }
       kick();
@@ -344,7 +358,7 @@ export default function NightField({
       cancelAnimationFrame(frame);
       s.kick = () => {};
     };
-  }, [size, pitch, nights, layout]);
+  }, [measured, grid, width, height, pitch, nights, layout]);
 
   useEffect(() => sim.current.kick(), [selected, open]);
 
@@ -353,13 +367,13 @@ export default function NightField({
     return { x: e.clientX - box.left - BLEED, y: e.clientY - box.top - BLEED };
   };
 
-  // Hit-test where dots belong once the square has finished leaning, not where
+  // Hit-test where dots belong once the field has finished leaning, not where
   // they are mid-move, and at the height a picked dot rises to. That keeps the
   // pick under the pointer and stops it flickering.
   const nearest = (p: { x: number; y: number }) => {
     let best: number | null = null;
     let bestDist = pitch * 1.2;
-    const camera = reduceMotion ? { size, tiltX: 0, tiltY: 0 } : leanTo(p, size, open);
+    const camera = reduceMotion ? { width, height, tiltX: 0, tiltY: 0 } : leanTo(p, grid, open);
     layout.targets.forEach((t, i) => {
       if (i >= nights.length) return;
       const at = project({ ...t, z: pitch * PICK_LIFT }, camera);
@@ -412,7 +426,7 @@ export default function NightField({
     setSelected(order[Math.min(order.length - 1, Math.max(0, moves[e.key]))]);
   };
 
-  // Closing puts the square back together.
+  // Closing puts the grid back together.
   const toggle = () => {
     if (open) setView("date");
     setOpen(!open);
@@ -441,7 +455,7 @@ export default function NightField({
         onBlur={() => setSelected(null)}
         style={{
           width: `calc(100% + ${BLEED * 2}px)`,
-          height: (size || 440) + BLEED * 2,
+          height: height + BLEED * 2,
           margin: `${-BLEED}px ${-BLEED}px ${LABEL_ROW - BLEED}px`,
           touchAction: "pan-y",
         }}
@@ -466,7 +480,7 @@ export default function NightField({
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
+              className="overflow-hidden max-w-[560px]"
             >
               <p className="text-[15px] leading-[1.6] text-primary mt-3 mb-0">
                 Each one is a night of my sleep, synced from WHOOP. The bigger the dot, the longer I
