@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import { getAllWork } from "@/lib/mdx";
 import CaseStudyCard from "@/components/CaseStudyCard";
 import FadeIn from "@/components/FadeIn";
@@ -15,8 +16,10 @@ export default function WorkPage() {
       <div className="max-w-grid mx-auto px-6">
         <FadeIn>
           <div className="mb-16">
-            <h1 className="font-heading font-medium text-4xl text-primary mb-4">
-              Work
+            <h1 className="mb-5">
+              <Text3D className="text-[44px] md:text-[56px] tracking-[-0.02em] text-primary">
+                Work
+              </Text3D>
             </h1>
             <p className="text-lg text-secondary leading-relaxed">
               A collection of product and UX problems I've been paid to solve.

@@ -1,4 +1,4 @@
-import Text3D from "./Text3D";
+import Text3D from "@/components/text-3d/Text3D";
 export default function NightfallCard() {
   return (
     <div className="px-[30px] py-6 flex flex-col h-full">
@@ -13,7 +13,7 @@ export default function NightfallCard() {
           </span>
         </span>
       </div>
-      <Text3D className="font-bold text-[30px] lg:text-[34px] tracking-[-0.01em] text-primary mt-3">
+      <Text3D className="text-[30px] lg:text-[34px] tracking-[-0.01em] text-primary mt-3">
         1st Hire
       </Text3D>
       <span className="text-[12.5px] text-muted leading-snug mt-auto pt-3.5">

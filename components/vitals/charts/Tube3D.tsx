@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ProgressBar from "./ProgressBar";
 import ProgressRing from "./ProgressRing";
-import { createProgram } from "./gl";
+import { createProgram } from "@/components/gl";
 import { EXTENT, OUTER, TUBE, VERTEX, fragment, type Shape } from "./tube-shader";
 
 interface Props {

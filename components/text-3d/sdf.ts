@@ -1,9 +1,12 @@
-// Turns a line of text into a signed distance field: for every texel, how far it
+// Turns text into a signed distance field: for every texel, how far it
 // is from the nearest letter edge, negative inside. The shader extrudes that
 // into solid letters. Distances and sizes are in ems.
 
-const EM = 80; // texels per em
+const EM = 80; // texels per em, at most
+const MAX_COLS = 1800;
 const PAD = 0.3; // ems around the text
+const LINE = 1.1; // line height, matching the text on the page
+const BASELINE = 0.86; // from the top of a line
 const FAR = 1e20;
 
 export interface TextField {
@@ -46,26 +49,25 @@ function distances(grid: Float64Array, cols: number, rows: number) {
   for (let y = 0; y < rows; y++) sweep(grid, y * cols, 1, cols);
 }
 
-export function textField(text: string, style: CSSStyleDeclaration): TextField | null {
+/** `width` is how wide the text's box is on the page, in ems. */
+export function textField(
+  lines: string[],
+  width: number,
+  style: CSSStyleDeclaration
+): TextField | null {
+  const em = Math.min(EM, Math.floor(MAX_COLS / (width + PAD * 2)));
+  const pad = Math.round(PAD * em);
+  const cols = Math.ceil(width * em) + pad * 2;
+  const rows = Math.ceil(lines.length * LINE * em) + pad * 2;
   const canvas = document.createElement("canvas");
-  let ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
-  const setFont = (c: CanvasRenderingContext2D) => {
-    c.font = `${style.fontWeight} ${EM}px ${style.fontFamily}`;
-    const spacing = (parseFloat(style.letterSpacing) || 0) / parseFloat(style.fontSize);
-    if ("letterSpacing" in c) c.letterSpacing = `${spacing * EM}px`;
-    c.textBaseline = "alphabetic";
-  };
-  setFont(ctx);
-  const size = ctx.measureText(text);
-  const pad = Math.round(PAD * EM);
-  const cols = Math.ceil(size.width) + pad * 2;
-  const rows = Math.ceil(1.1 * EM) + pad * 2;
   canvas.width = cols;
   canvas.height = rows;
-  ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  setFont(ctx); // resizing a canvas resets it
-  ctx.fillText(text, pad, pad + 0.86 * EM);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.font = `${style.fontWeight} ${em}px ${style.fontFamily}`;
+  const spacing = (parseFloat(style.letterSpacing) || 0) / parseFloat(style.fontSize);
+  if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing * em}px`;
+  lines.forEach((line, i) => ctx.fillText(line, pad, pad + (i * LINE + BASELINE) * em));
 
   const pixels = ctx.getImageData(0, 0, cols, rows).data;
   const outside = new Float64Array(cols * rows);
@@ -78,7 +80,7 @@ export function textField(text: string, style: CSSStyleDeclaration): TextField |
   }
   distances(outside, cols, rows);
   distances(inside, cols, rows);
-  const raw = Float32Array.from(outside, (d, i) => (Math.sqrt(d) - Math.sqrt(inside[i])) / EM);
+  const raw = Float32Array.from(outside, (d, i) => (Math.sqrt(d) - Math.sqrt(inside[i])) / em);
 
   // A light blur rounds the crease down the middle of each stroke.
   const data = new Float32Array(raw.length);
@@ -95,5 +97,5 @@ export function textField(text: string, style: CSSStyleDeclaration): TextField |
       data[y * cols + x] = sum / 16;
     }
   }
-  return { data, cols, rows, width: cols / EM, height: rows / EM };
+  return { data, cols, rows, width: cols / em, height: rows / em };
 }

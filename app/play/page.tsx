@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import FadeIn from "@/components/FadeIn";
 
 export const metadata = {
@@ -11,8 +12,10 @@ export default function PlayPage() {
       <div className="max-w-grid mx-auto px-6">
         <FadeIn>
           <div className="mb-16">
-            <h1 className="font-heading font-medium text-4xl text-primary mb-4">
-              Play
+            <h1 className="mb-5">
+              <Text3D className="text-[44px] md:text-[56px] tracking-[-0.02em] text-primary">
+                Play
+              </Text3D>
             </h1>
             <p className="text-lg text-secondary leading-relaxed">
               This is where the website gets weird. In a good way.
@@ -23,8 +26,10 @@ export default function PlayPage() {
         <section className="mb-24">
           <FadeIn>
             <div className="mb-8">
-              <h2 className="font-heading font-medium text-2xl text-primary mb-3">
-                Play chess against my style
+              <h2 className="mb-4">
+                <Text3D className="text-[28px] md:text-[34px] tracking-[-0.01em] text-primary">
+                  Play chess against my style
+                </Text3D>
               </h2>
               <p className="text-sm text-secondary leading-relaxed">
                 A bot trained on my game history from Chess.com, built with{" "}

@@ -1,4 +1,4 @@
-import Text3D from "./Text3D";
+import Text3D from "@/components/text-3d/Text3D";
 export default function LekkoCard() {
   return (
     <div className="px-[30px] py-7 flex flex-col h-full">
@@ -18,7 +18,7 @@ export default function LekkoCard() {
         <span className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase text-tertiary">
           1st Product Hire
         </span>
-        <Text3D className="font-bold text-[clamp(20px,7vw,28px)] lg:text-[clamp(36px,3.4vw,52px)] tracking-[-0.01em] text-primary mt-3">
+        <Text3D className="text-[clamp(20px,7vw,28px)] lg:text-[clamp(36px,3.4vw,52px)] tracking-[-0.01em] text-primary mt-3">
           Acquired by Rippling
         </Text3D>
       </div>

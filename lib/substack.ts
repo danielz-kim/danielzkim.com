@@ -8,6 +8,7 @@ const REVALIDATE_SECONDS = 900;
 const FETCH_TIMEOUT_MS = 8000;
 
 const parser = new XMLParser({
+  ignoreAttributes: false,
   htmlEntities: true,
   parseTagValue: false,
   isArray: (name) => name === "item",
@@ -17,6 +18,19 @@ interface FeedItem {
   title?: string;
   link?: string;
   pubDate?: string;
+  enclosure?: { "@_url"?: string };
+}
+
+/**
+ * A post's cover picture. The feed links to a processed copy with the original's
+ * address at the end; next/image does its own resizing, so use the original.
+ */
+function coverOf(item: FeedItem): string | undefined {
+  const url = item.enclosure?.["@_url"];
+  if (!url) return undefined;
+  const original = url.match(/https%3A%2F%2Fsubstack-post-media\.s3\.amazonaws\.com%2F.+$/)?.[0];
+  if (original) return decodeURIComponent(original);
+  return url.startsWith("https://substackcdn.com/") ? url : undefined;
 }
 
 async function fetchFeed(): Promise<WritingListItem[]> {
@@ -30,18 +44,27 @@ async function fetchFeed(): Promise<WritingListItem[]> {
   if (!channel) throw new Error("Substack feed was not valid RSS");
 
   const items: FeedItem[] = channel.item ?? [];
-  return items.flatMap(({ title, link, pubDate }) => {
+  return items.flatMap((item) => {
+    const { title, link, pubDate } = item;
     const date = new Date(pubDate ?? "");
     if (!title || !link?.startsWith("https://") || isNaN(date.getTime())) {
       return [];
     }
-    return [{ title, href: link, date: date.toISOString(), source: "The Dan Scan" }];
+    return [
+      {
+        title,
+        href: link,
+        date: date.toISOString(),
+        source: "The Dan Scan",
+        cover: coverOf(item),
+      },
+    ];
   });
 }
 
 // fetchFeed throws on failure so that a bad response is never cached: while
 // Substack is down, unstable_cache keeps serving the last good list.
-const getCachedFeed = unstable_cache(fetchFeed, ["substack-feed"], {
+const getCachedFeed = unstable_cache(fetchFeed, ["substack-feed-covers"], {
   revalidate: REVALIDATE_SECONDS,
 });
 

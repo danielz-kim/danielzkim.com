@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import ProjectCard from "@/components/ProjectCard";
 import FadeIn from "@/components/FadeIn";
 import projectsData from "@/content/projects.json";
@@ -16,8 +17,10 @@ export default function ProjectsPage() {
       <div className="max-w-grid mx-auto px-6">
         <FadeIn>
           <div className="mb-16">
-            <h1 className="font-heading font-medium text-4xl text-primary mb-4">
-              Projects
+            <h1 className="mb-5">
+              <Text3D className="text-[44px] md:text-[56px] tracking-[-0.02em] text-primary">
+                Projects
+              </Text3D>
             </h1>
             <p className="text-lg text-secondary leading-relaxed">
               Things I built because I wanted them to exist.

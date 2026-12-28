@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import Image from "next/image";
 import FadeIn from "@/components/FadeIn";
 import NightField from "@/components/night-field/NightField";
@@ -27,8 +28,10 @@ export default async function Hero() {
           />
         </FadeIn>
         <FadeIn delay={0}>
-          <h1 className="font-medium text-[clamp(32px,4.6vw,56px)] leading-[1.05] tracking-[-0.025em] text-primary text-balance m-0">
-            Hi, I am Daniel.
+          <h1 className="m-0">
+            <Text3D className="text-[clamp(38px,5vw,68px)] tracking-[-0.02em] text-primary">
+              Hi, I am Daniel.
+            </Text3D>
           </h1>
         </FadeIn>
         <FadeIn delay={0.05}>

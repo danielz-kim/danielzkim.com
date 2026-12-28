@@ -1,4 +1,4 @@
-import Text3D from "./Text3D";
+import Text3D from "@/components/text-3d/Text3D";
 
 export default function AcademicsCard() {
   return (
@@ -16,7 +16,7 @@ export default function AcademicsCard() {
       </div>
 
       <div className="flex-1 flex flex-col justify-center">
-        <Text3D className="font-bold text-[72px] lg:text-[96px] tracking-[-0.02em] text-primary">
+        <Text3D className="text-[72px] lg:text-[96px] tracking-[-0.02em] text-primary">
           24
         </Text3D>
         <span className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase text-tertiary mt-2.5">

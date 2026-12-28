@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import Link from "next/link";
 import type { CaseStudyMeta } from "@/lib/types";
 
@@ -18,8 +19,10 @@ export default function CaseStudyCard({ study, variant = "list" }: Props) {
         <p className="label-meta text-tertiary mb-3">
           {study.company} · {year}
         </p>
-        <h3 className="font-heading font-medium text-base text-primary group-hover:text-secondary transition-colors leading-snug mb-2">
-          {study.title}
+        <h3 className="mb-3">
+          <Text3D className="text-[24px] md:text-[28px] tracking-[-0.01em] text-primary">
+            {study.title}
+          </Text3D>
         </h3>
         <p className="text-sm text-secondary mb-4 leading-relaxed line-clamp-2">
           {study.subtitle}
@@ -40,8 +43,10 @@ export default function CaseStudyCard({ study, variant = "list" }: Props) {
         {study.company} · {year}
       </p>
       <Link href={`/work/${study.slug}`}>
-        <h3 className="font-heading font-medium text-lg text-primary hover:text-secondary transition-colors leading-snug mb-2">
-          {study.title}
+        <h3 className="mb-3">
+          <Text3D className="text-[24px] md:text-[28px] tracking-[-0.01em] text-primary">
+            {study.title}
+          </Text3D>
         </h3>
       </Link>
       <p className="text-sm text-secondary mb-4 leading-relaxed">

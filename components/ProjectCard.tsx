@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import Link from "next/link";
 import type { Project } from "@/lib/types";
 import { clsx } from "clsx";
@@ -39,8 +40,10 @@ export default function ProjectCard({ project }: Props) {
         </span>
       </div>
 
-      <h3 className="font-semibold text-[clamp(24px,2.6vw,30px)] leading-[1.1] tracking-[-0.02em] text-primary mt-11 mb-0">
-        {project.name}
+      <h3 className="mt-11 mb-0">
+        <Text3D className="text-[34px] md:text-[40px] tracking-[-0.01em] text-primary">
+          {project.name}
+        </Text3D>
       </h3>
       <p className="text-[14.5px] leading-[1.6] text-secondary mt-3.5 mb-0">
         {project.description}

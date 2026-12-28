@@ -1,4 +1,4 @@
-// Extruded letters with rounded edges, lit like the rings and bar in charts/.
+// Extruded letters with rounded edges, lit like the rings and bar in vitals/charts.
 // Units are ems, with the origin in the middle of the text.
 
 export const VERTEX = `#version 300 es
@@ -62,9 +62,13 @@ float shadow(vec3 from, float softness) {
 }
 
 void main() {
-  vec3 eye = vec3(0.0, 0.0, 14.0);
+  // Long lines are seen from further back, or their ends would lean.
+  vec3 eye = vec3(0.0, 0.0, max(14.0, area.x * 4.0));
   vec3 ray = normalize(vec3(uv * extent, 0.0) - eye);
-  float t = 13.0;
+  // Far enough either way for the whole block to roll over.
+  float reach = max(1.0, area.y * 0.5 + 0.1);
+  float t = (eye.z - reach) / -ray.z;
+  float end = (eye.z + reach + 0.2) / -ray.z;
   float nearest = 1e3;
   float nearestT = t;
   bool hit = false;
@@ -73,7 +77,7 @@ void main() {
     if (d < nearest) { nearest = d; nearestT = t; }
     if (d < 0.001) { hit = true; break; }
     t += d * 0.9;
-    if (t > 15.2) break;
+    if (t > end) break;
   }
 
   vec3 ground = eye + ray * ((FLOOR - eye.z) / ray.z);
@@ -91,9 +95,11 @@ void main() {
     float self = mix(0.55, 1.0, shadow(p + n * 0.015, 10.0));
     float rim = pow(1.0 - max(dot(n, -ray), 0.0), 2.0);
     float v = TONE * (0.5 + 0.62 * max(dot(n, l), 0.0) * self);
+    // Fine highlights turn to noise on small text, so they fade with size.
+    float shine = mix(0.35, 1.0, smoothstep(50.0, 130.0, 1.0 / pixel));
     // Only the rounded edges shine; flat faces would turn grey all at once.
     float edge = smoothstep(0.02, 0.3, length(n.xy));
-    v += (0.6 * pow(gloss, 50.0) + 0.42 * pow(sheen, 40.0)) * mix(0.12, 1.0, edge) * self;
+    v += (0.6 * pow(gloss, 50.0) + 0.42 * pow(sheen, 40.0)) * mix(0.12, 1.0, edge) * self * shine;
     v += 0.07 * pow(gloss, 8.0) * self;
     v += rim * 0.16;
     color = mix(color, vec4(vec3(min(v, 1.0)), 1.0), cover);

@@ -1,16 +1,12 @@
+import Text3D from "@/components/text-3d/Text3D";
+import SectionHeader from "@/components/SectionHeader";
 import Link from "next/link";
 import FadeIn from "@/components/FadeIn";
 
 export default function PlaySection() {
   return (
     <section id="play" className="px-6 md:px-10 pt-24 md:pt-[104px]">
-      <div className="flex items-center gap-3.5 mb-6">
-        <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-accent">
-          05
-        </span>
-        <span className="section-title">Play</span>
-        <span className="flex-1 h-px bg-border" />
-      </div>
+      <SectionHeader number="05" title="Play" />
 
       <FadeIn>
         <div className="border border-border rounded-xl p-[clamp(28px,3.4vw,44px)] bg-card flex gap-11 items-center flex-wrap">
@@ -18,8 +14,10 @@ export default function PlaySection() {
             <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-accent border border-tint rounded-full px-[11px] py-[5px]">
               Live
             </span>
-            <h3 className="font-semibold text-[clamp(22px,2.4vw,29px)] leading-[1.2] tracking-[-0.02em] mt-4 mb-0 text-primary">
-              Play me in chess?
+            <h3 className="mt-5 mb-0">
+              <Text3D className="text-[30px] md:text-[40px] tracking-[-0.01em] text-primary">
+                Play me in chess?
+              </Text3D>
             </h3>
             <p className="text-[14.5px] leading-[1.65] text-secondary mt-3 mb-0 max-w-[44ch]">
               I trained a bot on every game I&apos;ve ever played on

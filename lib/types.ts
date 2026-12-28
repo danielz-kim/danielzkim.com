@@ -46,6 +46,8 @@ export interface WritingListItem {
   href: string;
   /** Name of the external platform, shown as a tag; unset for posts on this site. */
   source?: string;
+  /** Address of the cover picture, if it has one. */
+  cover?: string;
 }
 
 export interface Book {

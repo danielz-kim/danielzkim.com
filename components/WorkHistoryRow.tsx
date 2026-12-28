@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import Link from "next/link";
 import { clsx } from "clsx";
 import type { WorkHistoryEntry } from "@/lib/types";
@@ -19,8 +20,10 @@ export default function WorkHistoryRow({ entry }: Props) {
       </div>
       <div className="flex flex-col gap-2.5 max-w-[560px]">
         <div className="flex items-center gap-3 flex-wrap">
-          <h3 className="font-medium text-[clamp(18px,1.9vw,23px)] leading-[1.18] tracking-[-0.02em] m-0 text-primary">
-            {entry.role}
+          <h3 className="m-0 min-w-0">
+            <Text3D className="text-[24px] md:text-[28px] tracking-[-0.01em] text-primary">
+              {entry.role}
+            </Text3D>
           </h3>
           {entry.showBadge && (
             <span

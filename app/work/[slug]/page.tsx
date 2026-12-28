@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { MDXRemote } from "next-mdx-remote/rsc";
@@ -48,8 +49,10 @@ export default function CaseStudyPage({ params }: Props) {
             <p className="label-meta text-tertiary mb-5">
               {meta.company} · {formatDate(meta.date)} · {meta.readTime}
             </p>
-            <h1 className="font-heading font-medium text-3xl md:text-4xl text-primary leading-tight mb-5">
-              {meta.title}
+            <h1 className="mb-6">
+              <Text3D className="text-[32px] md:text-[42px] tracking-[-0.01em] text-primary">
+                {meta.title}
+              </Text3D>
             </h1>
             <p className="text-lg text-secondary leading-relaxed mb-6">
               {meta.subtitle}

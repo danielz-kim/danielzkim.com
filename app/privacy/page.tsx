@@ -1,3 +1,4 @@
+import Text3D from "@/components/text-3d/Text3D";
 export const metadata = {
   title: "Privacy — Daniel Kim",
   description: "What this site collects, and how it uses data from my WHOOP account.",
@@ -64,12 +65,20 @@ export default function PrivacyPage() {
   return (
     <div className="pt-28 pb-24">
       <div className="max-w-grid mx-auto px-6">
-        <h1 className="font-heading font-medium text-4xl text-primary mb-4">Privacy</h1>
+        <h1 className="mb-5">
+          <Text3D className="text-[44px] md:text-[56px] tracking-[-0.02em] text-primary">
+            Privacy
+          </Text3D>
+        </h1>
         <p className="font-mono text-sm text-tertiary mb-12">Last updated December 24, 2026</p>
         <div className="space-y-10 max-w-[640px]">
           {sections.map((s) => (
             <section key={s.heading}>
-              <h2 className="font-heading font-medium text-xl text-primary mb-3">{s.heading}</h2>
+              <h2 className="mb-3">
+                <Text3D className="text-[26px] md:text-[30px] tracking-[-0.01em] text-primary">
+                  {s.heading}
+                </Text3D>
+              </h2>
               <p className="text-base text-secondary leading-[1.8]">{s.body}</p>
             </section>
           ))}

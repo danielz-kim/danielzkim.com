@@ -1,5 +1,7 @@
 "use client";
 
+import Text3D from "@/components/text-3d/Text3D";
+import SectionHeader from "@/components/SectionHeader";
 import { useRef } from "react";
 import { usePathname } from "next/navigation";
 
@@ -41,19 +43,15 @@ export default function Footer() {
       id="contact"
       className="px-6 md:px-10 pt-24 md:pt-[104px] pb-20"
     >
-      <div className="flex items-center gap-3.5 mb-6">
-        <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-accent">
-          08
-        </span>
-        <span className="section-title">Contact</span>
-        <span className="flex-1 h-px bg-border" />
-      </div>
+      <SectionHeader number="08" title="Contact" />
 
       <div className="flex gap-11 flex-wrap">
         <div className="flex-1 min-w-[300px] flex flex-col gap-5 basis-[380px]">
-          <span className="font-medium text-[clamp(24px,2.6vw,34px)] tracking-[-0.025em] text-primary">
-            Let&apos;s build something human.
-          </span>
+          <h3 className="m-0">
+            <Text3D className="text-[30px] md:text-[40px] tracking-[-0.01em] text-primary">
+              Let&apos;s build something human.
+            </Text3D>
+          </h3>
           <a
             href={`mailto:${EMAIL}`}
             className="font-mono text-[13px] text-secondary no-underline"
