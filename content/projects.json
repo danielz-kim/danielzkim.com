@@ -62,5 +62,15 @@
     "tags": [],
     "url": "https://www.fitbowl.app/",
     "featured": true
+  },
+  {
+    "name": "Wearable Wrapped",
+    "kind": "",
+    "description": "",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "https://wearablewrapped.danielzkim.com/",
+    "featured": false
   }
 ]
