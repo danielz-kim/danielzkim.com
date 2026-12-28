@@ -1,4 +1,4 @@
-import ProgressBar from "./charts/ProgressBar";
+import Tube3D from "./charts/Tube3D";
 
 const roadmap = [
   { label: "Ph.D., TBD", meta: "Someday", state: "someday" },
@@ -33,11 +33,11 @@ export default function EducationCard() {
         </span>
       </div>
 
-      <div className="mt-4">
-        <ProgressBar percent={62.5} />
+      <div className="relative h-[15px] mt-[18px]">
+        <Tube3D shape="bar" percent={62.5} tone={0.07} />
       </div>
 
-      <div className="mt-5 flex flex-col flex-1">
+      <div className="relative mt-6 flex flex-col flex-1">
         {roadmap.map((item) => (
           <div
             key={item.label}

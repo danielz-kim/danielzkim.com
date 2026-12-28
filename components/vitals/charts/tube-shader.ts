@@ -1,5 +1,8 @@
-// A progress ring as a real 3D tube: a light torus for the track, with a darker,
-// fatter arc wrapped around it. Every pixel marches a ray through that scene.
+// Progress as a real 3D tube, bent into a ring or laid out as a straight bar: a
+// light track, with a darker, fatter tube wrapped around the filled part. Every
+// pixel marches a ray through that scene.
+
+export type Shape = "ring" | "bar";
 
 export const VERTEX = `
 attribute vec2 corner;
@@ -7,14 +10,20 @@ varying vec2 uv;
 void main() { uv = corner; gl_Position = vec4(corner, 0.0, 1.0); }
 `;
 
-/** Half the canvas, in units where the ring's radius is 1. */
+/** Half the ring's canvas, in units where the ring's radius is 1. */
 export const EXTENT = 1.6;
 /** The ring's outer edge in the same units. */
 export const OUTER = 1.18;
 
-export const FRAGMENT = `
+/** Radius of the filled tube, for either shape. */
+export const TUBE = 0.18;
+
+export const fragment = (shape: Shape) => `
+${shape === "bar" ? "#define BAR" : ""}
 precision highp float;
 varying vec2 uv;
+uniform vec2 extent;    // half the canvas, in scene units
+uniform float span;     // half the length of a bar
 uniform float pixel;    // size of one pixel in scene units
 uniform float progress; // 0 to 1
 uniform float tone;     // gray of the arc, 0 to 1
@@ -46,11 +55,22 @@ float arc(vec3 p, float tube) {
   return sqrt(max(dot(p, p) + 1.0 - 2.0 * k, 0.0)) - tube;
 }
 
+float capsule(vec3 p, float from, float to, float tube) {
+  p.x -= clamp(p.x, from, to);
+  return length(p) - tube;
+}
+
 // x: distance to the scene, y: 1 on the arc and 0 on the track
 vec2 scene(vec3 p) {
+#ifdef BAR
+  float track = capsule(p, -span, span, 0.115);
+  float filled = capsule(p, -span, span * (2.0 * progress - 1.0), ${TUBE});
+#else
   p = toRing(p);
   float track = torus(p, 0.115);
-  float filled = progress > 0.004 ? arc(p, 0.18) : 1e3;
+  float filled = arc(p, ${TUBE});
+#endif
+  if (progress < 0.004) filled = 1e3;
   return vec2(min(track, filled), smoothstep(-pixel, pixel, track - filled));
 }
 
@@ -62,8 +82,18 @@ vec3 normal(vec3 p) {
     scene(p + e.yyx).x - scene(p - e.yyx).x));
 }
 
+// A bar is long, so its main light runs overhead along the whole length and only
+// the glossy highlight comes from one spot.
+vec3 overhead(vec3 p) {
+#ifdef BAR
+  return normalize(vec3(p.x, light.y, 3.0) - p);
+#else
+  return normalize(light - p);
+#endif
+}
+
 float shadow(vec3 from, float softness) {
-  vec3 dir = normalize(light - from);
+  vec3 dir = overhead(from);
   float lit = 1.0;
   float t = 0.05;
   for (int i = 0; i < 28; i++) {
@@ -77,8 +107,13 @@ float shadow(vec3 from, float softness) {
 }
 
 void main() {
+#ifdef BAR
+  vec3 eye = vec3(uv * extent, 6.0);
+  vec3 ray = vec3(0.0, 0.0, -1.0);
+#else
   vec3 eye = vec3(0.0, 0.0, 6.0);
-  vec3 ray = normalize(vec3(uv * ${EXTENT.toFixed(2)}, 0.0) - eye);
+  vec3 ray = normalize(vec3(uv * extent, 0.0) - eye);
+#endif
 
   float t = 4.4;
   float nearest = 1e3;
@@ -93,7 +128,11 @@ void main() {
   }
 
   vec3 ground = eye + ray * ((FLOOR - eye.z) / ray.z);
-  float edge = smoothstep(${EXTENT.toFixed(2)}, 1.08, length(ground.xy));
+#ifdef BAR
+  float edge = smoothstep(extent.y, extent.y * 0.4, abs(ground.y));
+#else
+  float edge = smoothstep(extent.y, 1.08, length(ground.xy));
+#endif
   vec4 color = vec4(0.0, 0.0, 0.0, 0.26 * (1.0 - shadow(ground, 3.0)) * edge);
 
   // Grazing rays count for part of a pixel, which smooths the outline.
@@ -101,14 +140,20 @@ void main() {
   if (cover > 0.0) {
     vec3 p = eye + ray * nearestT;
     vec3 n = normal(p);
-    vec3 l = normalize(light - p);
+    vec3 l = overhead(p);
+    vec3 spot = normalize(light - p);
     float base = mix(0.87, tone, scene(p).y);
     float diffuse = max(dot(n, l), 0.0);
-    float gloss = max(dot(n, normalize(l - ray)), 0.0);
+    float gloss = max(dot(n, normalize(spot - ray)), 0.0);
+#ifdef BAR
+    float sheen = pow(max(dot(n, normalize(l - ray)), 0.0), 40.0) * 0.45;
+#else
+    float sheen = 0.0;
+#endif
     float rim = pow(1.0 - max(dot(n, -ray), 0.0), 3.0);
     float self = mix(0.55, 1.0, shadow(p + n * 0.02, 10.0));
     float v = base * (0.5 + 0.62 * diffuse * self);
-    v += (1.0 - base) * (0.55 * pow(gloss, 60.0) + 0.16 * pow(gloss, 9.0)) * self;
+    v += (1.0 - base) * (0.55 * pow(gloss, 60.0) + 0.16 * pow(gloss, 9.0) + sheen) * self;
     v += rim * 0.07;
     color = mix(color, vec4(vec3(min(v, 1.0)), 1.0), cover);
   }

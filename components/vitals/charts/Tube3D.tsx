@@ -1,25 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ProgressBar from "./ProgressBar";
 import ProgressRing from "./ProgressRing";
-import { EXTENT, FRAGMENT, OUTER, VERTEX } from "./ring-shader";
+import { EXTENT, OUTER, TUBE, VERTEX, fragment, type Shape } from "./tube-shader";
 
 interface Props {
+  shape: Shape;
   percent: number;
   tone: number; // gray of the filled arc, 0 black to 1 white
 }
 
-const REACH = 380; // px from which the ring notices the pointer
+const REACH = 380; // px from which it notices the pointer
 const MAX_TILT = 0.55; // radians
 const FILL_SECONDS = 1.4;
 const OVERFLOW = EXTENT / OUTER; // canvas size relative to the ring, for its shadow
+const BAR_MARGIN = 26; // px of canvas around a bar, for its shadow
 
-function createProgram(gl: WebGLRenderingContext) {
+function createProgram(gl: WebGLRenderingContext, shape: Shape) {
   const program = gl.createProgram();
   if (!program) return null;
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
+    [gl.FRAGMENT_SHADER, fragment(shape)],
   ] as const) {
     const shader = gl.createShader(type);
     if (!shader) return null;
@@ -31,8 +34,11 @@ function createProgram(gl: WebGLRenderingContext) {
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
-/** Fills whatever box it's put in. Leans away from the pointer; spins on click. */
-export default function Ring3D({ percent, tone }: Props) {
+/**
+ * Fills whatever box it's put in. A ring leans with the pointer and spins on
+ * click; a bar's highlight follows the pointer, and a click fills it again.
+ */
+export default function Tube3D({ shape, percent, tone }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState(false);
@@ -42,7 +48,7 @@ export default function Ring3D({ percent, tone }: Props) {
     const box = boxRef.current;
     if (!canvas || !box) return;
     const gl = canvas.getContext("webgl", { antialias: false });
-    const program = gl && createProgram(gl);
+    const program = gl && createProgram(gl, shape);
     if (!gl || !program) {
       setFlat(true);
       return;
@@ -57,6 +63,8 @@ export default function Ring3D({ percent, tone }: Props) {
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
     const uniform = (name: string) => gl.getUniformLocation(program, name);
     const u = {
+      extent: uniform("extent"),
+      span: uniform("span"),
       pixel: uniform("pixel"),
       progress: uniform("progress"),
       tone: uniform("tone"),
@@ -68,6 +76,7 @@ export default function Ring3D({ percent, tone }: Props) {
     const goal = Math.min(1, Math.max(0, percent / 100));
     const pose = { x: -0.32, y: 0.3, spin: 0, spinV: 0, lx: -0.8, ly: 1.2 };
     let turns = 0;
+    const extent = { x: EXTENT, y: EXTENT, span: 0, unit: 1 }; // unit: px per scene unit
     let pointer: { x: number; y: number } | null = null;
     let visible = false;
     let started = 0;
@@ -86,7 +95,12 @@ export default function Ring3D({ percent, tone }: Props) {
       let y = 0.28 + Math.cos(t * 0.45 + phase) * 0.18;
       let lx = -0.8;
       let ly = 1.2;
-      if (pointer) {
+      let lz = 3;
+      if (shape === "bar") {
+        lx = pointer ? pointer.x / extent.unit : Math.sin(t * 0.5) * extent.span * 0.8;
+        ly = pointer ? Math.max(-1.6, Math.min(1.6, pointer.y / extent.unit)) : 1.4;
+        lz = 2.2;
+      } else if (pointer) {
         x = pointer.y * MAX_TILT;
         y = pointer.x * MAX_TILT;
         lx = pointer.x * 1.2;
@@ -94,7 +108,8 @@ export default function Ring3D({ percent, tone }: Props) {
       }
       let filled = goal;
       if (reduced.matches) {
-        Object.assign(pose, { x: -0.3, y: 0.28, spin: 0, lx: -0.8, ly: 1.2 });
+        const lit = shape === "bar" ? -extent.span * 0.4 : -0.8;
+        Object.assign(pose, { x: -0.3, y: 0.28, spin: 0, lx: lit, ly: 1.2 });
       } else {
         const ease = 1 - Math.exp(-dt * 6);
         pose.x += (x - pose.x) * ease;
@@ -108,11 +123,13 @@ export default function Ring3D({ percent, tone }: Props) {
       }
 
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform1f(u.pixel, (2 * EXTENT) / canvas.width);
+      gl.uniform2f(u.extent, extent.x, extent.y);
+      gl.uniform1f(u.span, extent.span);
+      gl.uniform1f(u.pixel, (2 * extent.y) / canvas.height);
       gl.uniform1f(u.progress, filled);
       gl.uniform1f(u.tone, tone);
       gl.uniform2f(u.tilt, pose.x, pose.y + pose.spin);
-      gl.uniform3f(u.light, pose.lx, pose.ly, 3);
+      gl.uniform3f(u.light, pose.lx, pose.ly, lz);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       frame = visible && !reduced.matches ? requestAnimationFrame(draw) : 0;
       if (!frame) last = 0;
@@ -123,7 +140,15 @@ export default function Ring3D({ percent, tone }: Props) {
 
     const resize = new ResizeObserver(() => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = canvas.height = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (shape === "bar") {
+        // The filled tube is as thick as the box is tall.
+        extent.unit = box.clientHeight / (2 * TUBE);
+        extent.x = canvas.clientWidth / 2 / extent.unit;
+        extent.y = canvas.clientHeight / 2 / extent.unit;
+        extent.span = box.clientWidth / 2 / extent.unit - TUBE;
+      }
       kick();
     });
     resize.observe(canvas);
@@ -138,16 +163,22 @@ export default function Ring3D({ percent, tone }: Props) {
       const b = box.getBoundingClientRect();
       const dx = e.clientX - (b.left + b.width / 2);
       const dy = b.top + b.height / 2 - e.clientY;
+      if (shape === "bar") {
+        const near = Math.abs(dy) < REACH / 2 && Math.abs(dx) < b.width / 2 + 60;
+        pointer = near ? { x: dx, y: dy } : null;
+        return;
+      }
       const dist = Math.hypot(dx, dy);
       const reach = Math.max(dist, b.width * 0.8);
       pointer = dist < REACH ? { x: dx / reach, y: dy / reach } : null;
     };
     const onLeave = () => (pointer = null);
     const onDown = () => {
-      turns += 1;
+      if (shape === "bar") started = 0;
+      else turns += 1;
       kick();
     };
-    // A lost context can't draw again, so show the flat ring instead.
+    // A lost context can't draw again, so show the flat version instead.
     const onLost = () => setFlat(true);
     window.addEventListener("pointermove", onMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
@@ -165,24 +196,39 @@ export default function Ring3D({ percent, tone }: Props) {
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     };
-  }, [percent, tone]);
+  }, [shape, percent, tone]);
 
   const gray = Math.round(tone * 255);
+  const color = `rgb(${gray},${gray},${gray})`;
+  const canvasStyle =
+    shape === "bar"
+      ? {
+          width: `calc(100% + ${BAR_MARGIN * 2}px)`,
+          height: `calc(100% + ${BAR_MARGIN * 2}px)`,
+          left: -BAR_MARGIN,
+          top: -BAR_MARGIN,
+        }
+      : {
+          width: `${OVERFLOW * 100}%`,
+          height: `${OVERFLOW * 100}%`,
+          left: `${(1 - OVERFLOW) * 50}%`,
+          top: `${(1 - OVERFLOW) * 50}%`,
+        };
+
   return (
     <div ref={boxRef} className="absolute inset-0" aria-hidden>
-      {flat ? (
-        <ProgressRing percent={percent} color={`rgb(${gray},${gray},${gray})`} />
-      ) : (
+      {!flat && (
         <canvas
           ref={canvasRef}
           className="absolute max-w-none pointer-events-none"
-          style={{
-            width: `${OVERFLOW * 100}%`,
-            height: `${OVERFLOW * 100}%`,
-            left: `${(1 - OVERFLOW) * 50}%`,
-            top: `${(1 - OVERFLOW) * 50}%`,
-          }}
+          style={canvasStyle}
         />
+      )}
+      {flat && shape === "ring" && <ProgressRing percent={percent} color={color} />}
+      {flat && shape === "bar" && (
+        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2">
+          <ProgressBar percent={percent} color={color} />
+        </div>
       )}
     </div>
   );

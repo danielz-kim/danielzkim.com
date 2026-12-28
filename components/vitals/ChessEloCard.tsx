@@ -1,4 +1,4 @@
-import Ring3D from "./charts/Ring3D";
+import Tube3D from "./charts/Tube3D";
 import { fetchPlayerStats } from "@/lib/chess-api";
 
 const GOAL = 2000;
@@ -42,7 +42,7 @@ export default async function ChessEloCard() {
           return (
             <div key={ring.key} className="flex flex-col items-center gap-3.5 w-full max-w-[136px]">
               <div className="relative w-full aspect-square">
-                <Ring3D percent={percent} tone={ring.tone} />
+                <Tube3D shape="ring" percent={percent} tone={ring.tone} />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <span className="font-mono text-[14px] sm:text-[18px] text-primary">
                     {fmt(rating)}
