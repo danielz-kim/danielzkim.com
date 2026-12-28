@@ -1,16 +1,12 @@
-import ProgressRing from "./charts/ProgressRing";
+import Tube3D from "./charts/Tube3D";
 import { fetchPlayerStats } from "@/lib/chess-api";
 
 const GOAL = 2000;
 
 const RINGS = [
-  { key: "blitz", label: "Blitz", color: "var(--accent)" },
-  {
-    key: "rapid",
-    label: "Rapid",
-    color: "color-mix(in srgb, var(--accent) 68%, #9a9a9a 32%)",
-  },
-  { key: "bullet", label: "Bullet", color: "#a3a3a1" },
+  { key: "blitz", label: "Blitz", tone: 0.07 },
+  { key: "rapid", label: "Rapid", tone: 0.27 },
+  { key: "bullet", label: "Bullet", tone: 0.52 },
 ] as const;
 
 function fmt(n?: number) {
@@ -38,17 +34,17 @@ export default async function ChessEloCard() {
         </span>
       </div>
 
-      <div className="flex-1 flex items-center justify-around flex-wrap gap-6 mt-2">
+      <div className="flex-1 grid grid-cols-3 items-center justify-items-center gap-5 sm:gap-8 mt-2">
         {RINGS.map((ring) => {
           const rating = ratings[ring.key];
           const percent = rating != null ? (rating / GOAL) * 100 : 0;
 
           return (
-            <div key={ring.key} className="flex flex-col items-center gap-2.5">
-              <div className="relative w-[84px] h-[84px]">
-                <ProgressRing percent={percent} color={ring.color} />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="font-mono text-[14px] text-primary">
+            <div key={ring.key} className="flex flex-col items-center gap-3.5 w-full max-w-[136px]">
+              <div className="relative w-full aspect-square">
+                <Tube3D shape="ring" percent={percent} tone={ring.tone} />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="font-mono text-[14px] sm:text-[18px] text-primary">
                     {fmt(rating)}
                   </span>
                 </div>

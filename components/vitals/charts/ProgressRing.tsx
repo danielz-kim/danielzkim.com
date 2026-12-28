@@ -24,7 +24,7 @@ export default function ProgressRing({
   const offset = circumference * (1 - clamped / 100);
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <svg className="w-full h-full overflow-visible" viewBox={`0 0 ${size} ${size}`}>
       <g transform={`rotate(-90 ${center} ${center})`}>
         <circle
           cx={center}

@@ -1,19 +1,22 @@
+import Text3D from "@/components/text-3d/Text3D";
 import Image from "next/image";
 import FadeIn from "@/components/FadeIn";
 import NightField from "@/components/night-field/NightField";
+import { sampleNights, sampleNightsAllowed } from "@/lib/sample-nights";
 import { fetchWhoopNights } from "@/lib/whoop-api";
 
 const tags = ["biotech/neurotech", "product", "0→1", "UC Berkeley", "Georgia Tech"];
 
 export default async function Hero() {
-  const nights = await fetchWhoopNights();
+  const synced = await fetchWhoopNights();
+  const nights = synced ?? (sampleNightsAllowed ? sampleNights() : null);
 
   return (
     <section
       id="top"
-      className="px-6 md:px-10 pt-32 flex flex-col lg:flex-row lg:items-start gap-14 lg:gap-20"
+      className="px-6 md:px-10 pt-32 flex flex-col lg:flex-row lg:items-start gap-14 lg:gap-16 xl:gap-20"
     >
-      <div className="flex-1 min-w-0">
+      <div className={nights ? "min-w-0 lg:w-[46%] lg:max-w-[720px] lg:shrink-0" : "min-w-0"}>
         <FadeIn delay={0}>
           <Image
             src="/images/profile.jpg"
@@ -25,8 +28,10 @@ export default async function Hero() {
           />
         </FadeIn>
         <FadeIn delay={0}>
-          <h1 className="font-medium text-[clamp(32px,4.6vw,56px)] leading-[1.05] tracking-[-0.025em] text-primary text-balance m-0">
-            Hi, I am Daniel.
+          <h1 className="m-0">
+            <Text3D className="text-[clamp(38px,5vw,68px)] tracking-[-0.02em] text-primary">
+              Hi, I am Daniel.
+            </Text3D>
           </h1>
         </FadeIn>
         <FadeIn delay={0.05}>
@@ -56,8 +61,8 @@ export default async function Hero() {
       </div>
 
       {nights && (
-        <FadeIn delay={0.1} className="w-full max-w-[460px] lg:w-[38vw] lg:shrink-0">
-          <NightField nights={nights} />
+        <FadeIn delay={0.1} className="w-full min-w-0 lg:flex-1">
+          <NightField nights={nights} sample={!synced} />
         </FadeIn>
       )}
     </section>

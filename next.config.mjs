@@ -11,7 +11,11 @@ const withMDX = createMDX({
 const nextConfig = {
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   images: {
-    remotePatterns: [],
+    remotePatterns: [
+      // Substack cover pictures
+      { protocol: "https", hostname: "substack-post-media.s3.amazonaws.com" },
+      { protocol: "https", hostname: "substackcdn.com" },
+    ],
   },
 };
 

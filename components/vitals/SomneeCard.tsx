@@ -1,6 +1,7 @@
+import Text3D from "@/components/text-3d/Text3D";
 export default function SomneeCard() {
   return (
-    <div className="px-[26px] py-6 flex flex-col h-full">
+    <div className="px-[30px] py-6 flex flex-col h-full">
       <div className="flex items-center justify-between">
         <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-tertiary">
           Somnee
@@ -12,9 +13,9 @@ export default function SomneeCard() {
           </span>
         </span>
       </div>
-      <span className="font-semibold text-[19px] tracking-[-0.01em] text-primary mt-3.5">
+      <Text3D className="text-[30px] lg:text-[34px] tracking-[-0.01em] text-primary mt-3">
         1st Product Hire
-      </span>
+      </Text3D>
       <div className="mt-auto flex items-baseline justify-between pt-3.5">
         <span className="text-[12.5px] text-muted">
           Partnerships: NFL, NBA

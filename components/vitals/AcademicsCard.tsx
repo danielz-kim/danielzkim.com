@@ -1,8 +1,8 @@
-import ProgressBar from "./charts/ProgressBar";
+import Text3D from "@/components/text-3d/Text3D";
 
 export default function AcademicsCard() {
   return (
-    <div className="px-[22px] py-6 flex flex-col h-full">
+    <div className="px-[30px] py-7 flex flex-col h-full">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-tertiary">
           Academics
@@ -16,24 +16,21 @@ export default function AcademicsCard() {
       </div>
 
       <div className="flex-1 flex flex-col justify-center">
-        <span className="font-mono text-[clamp(30px,3vw,36px)] tracking-[-0.02em] leading-none text-primary">
+        <Text3D className="text-[72px] lg:text-[96px] tracking-[-0.02em] text-primary">
           24
-        </span>
+        </Text3D>
         <span className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase text-tertiary mt-2.5">
           Units, One Semester
         </span>
       </div>
 
-      <div>
-        <ProgressBar percent={100} color="#bcbcba" />
-        <div className="flex justify-between mt-[11px]">
-          <span className="font-mono text-[9.5px] font-medium tracking-[0.12em] uppercase text-tertiary">
-            All Grades
-          </span>
-          <span className="font-mono text-[10.5px] text-primary">
-            A · A · A · A
-          </span>
-        </div>
+      <div className="flex items-center justify-between pt-3.5 border-t border-border-faint">
+        <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-tertiary">
+          All Grades
+        </span>
+        <span className="font-mono text-[10.5px] text-primary">
+          A · A · A · A
+        </span>
       </div>
     </div>
   );

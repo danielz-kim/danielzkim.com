@@ -1,15 +1,10 @@
+import SectionHeader from "@/components/SectionHeader";
 import FadeIn from "@/components/FadeIn";
 
 export default function AboutSection() {
   return (
     <section id="about" className="px-6 md:px-10 pt-24 md:pt-[104px]">
-      <div className="flex items-center gap-3.5 mb-7">
-        <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-accent">
-          03
-        </span>
-        <span className="section-title">About</span>
-        <span className="flex-1 h-px bg-border" />
-      </div>
+      <SectionHeader number="03" title="About" />
 
       <FadeIn>
         <div className="border border-border rounded-xl p-[clamp(28px,3.4vw,44px)] bg-card grid gap-5 max-w-[840px]">
