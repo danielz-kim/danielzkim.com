@@ -8,10 +8,12 @@ import { LABEL_ROW, gridFor, layoutFor, type View } from "./layout";
 import { drawShadow, drawSphere, project, type Camera, type Vec3 } from "./scene";
 
 const VIEWS: { id: View; label: string }[] = [
-  { id: "date", label: "Date" },
   { id: "bedtime", label: "Bedtime" },
+  { id: "date", label: "Date" },
   { id: "ranked", label: "Recovery" },
 ];
+
+const DEFAULT_VIEW: View = "bedtime";
 
 const EMPTY = "#d4d4d2";
 const BLEED = 40; // canvas margin around the dots, so lifted ones aren't clipped
@@ -39,7 +41,7 @@ const maxLean = (length: number) => Math.min(MAX_TILT, (2 * MAX_SWING) / length)
 const leanTo = (
   pointer: { x: number; y: number },
   { width, height }: { width: number; height: number },
-  open: boolean
+  open: boolean,
 ): Camera => {
   const ease = open ? 0.45 : 1;
   return {
@@ -77,7 +79,9 @@ function describe(night: WhoopNight) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="font-mono text-[10px] tracking-[0.14em] uppercase text-secondary">{label}</div>
+      <div className="font-mono text-[10px] tracking-[0.14em] uppercase text-secondary">
+        {label}
+      </div>
       <div className="font-mono text-[13px] text-primary mt-1 whitespace-nowrap">{value}</div>
     </div>
   );
@@ -93,7 +97,7 @@ export default function NightField({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [measured, setMeasured] = useState(0);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<View>("date");
+  const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [selected, setSelected] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
 
@@ -105,7 +109,7 @@ export default function NightField({
   const night = nights[current];
   const average = useMemo(
     () => duration(Math.round(nights.reduce((sum, n) => sum + n.asleepMin, 0) / nights.length)),
-    [nights]
+    [nights],
   );
 
   // Everything the animation loop reads. Kept out of React state so moving the
@@ -171,7 +175,7 @@ export default function NightField({
           vz: 0,
           vr: 0,
           wake: s.revealed ? now : Infinity,
-        }
+        },
     );
 
     let frame = 0;
@@ -315,10 +319,12 @@ export default function NightField({
       ctx.font = `10px ${fontFamily}`;
       ctx.fillStyle = "#6f6f6d";
       ctx.textBaseline = "alphabetic";
-      labels.forEach((l) => {
-        ctx.textAlign = l.align;
-        ctx.fillText(l.text, l.x, height + LABEL_ROW - 6);
-      });
+      // Until they're explained, the dots stand on their own, without hours.
+      if (s.open)
+        labels.forEach((l) => {
+          ctx.textAlign = l.align;
+          ctx.fillText(l.text, l.x, height + LABEL_ROW - 6);
+        });
     };
 
     // Runs only while something is moving and on screen, then goes quiet.
@@ -332,7 +338,8 @@ export default function NightField({
       const aiming = aim(t, elapsed);
       for (let i = 0; i < steps; i++) moving = step(t, elapsed / steps);
       draw();
-      frame = visible && (moving || aiming || s.ripples.length > 0) ? requestAnimationFrame(tick) : 0;
+      frame =
+        visible && (moving || aiming || s.ripples.length > 0) ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
     };
     const kick = () => {
@@ -408,7 +415,7 @@ export default function NightField({
         .map((_, i) => ({ ...layout.targets[i], i }))
         .sort((a, b) => (view === "bedtime" ? a.x - b.x || a.y - b.y : a.y - b.y || a.x - b.x))
         .map((t) => t.i),
-    [layout, nights, view]
+    [layout, nights, view],
   );
   const position = order.indexOf(current);
 
@@ -426,9 +433,9 @@ export default function NightField({
     setSelected(order[Math.min(order.length - 1, Math.max(0, moves[e.key]))]);
   };
 
-  // Closing puts the grid back together.
+  // Closing puts the dots back how they started.
   const toggle = () => {
-    if (open) setView("date");
+    if (open) setView(DEFAULT_VIEW);
     setOpen(!open);
   };
 
@@ -484,8 +491,10 @@ export default function NightField({
             >
               <p className="text-[15px] leading-[1.6] text-primary mt-3 mb-0">
                 Each one is a night of my sleep, synced from WHOOP. The bigger the dot, the longer I
-                slept. The darker it is, the better I recovered. The white ones weren&apos;t scored,
-                and the faint specks are nights that haven&apos;t happened yet.
+                slept. The darker it is, the better I recovered. The white ones weren&apos;t scored
+                {view === "bedtime"
+                  ? ". Left to right is when I went to bed."
+                  : ", and the faint specks are nights that haven\u2019t happened yet."}
               </p>
               <p className="text-[14px] leading-[1.6] text-secondary mt-2 mb-0">
                 {nights.length} nights so far, averaging {average}. Pick a dot to see that night.
@@ -506,7 +515,7 @@ export default function NightField({
                       "text-[13px] py-1.5 border-b transition-colors duration-200",
                       view === v.id
                         ? "text-primary border-primary"
-                        : "text-secondary border-transparent hover:text-primary"
+                        : "text-secondary border-transparent hover:text-primary",
                     )}
                   >
                     {v.label}
@@ -516,7 +525,10 @@ export default function NightField({
 
               <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-x-6 gap-y-4 mt-5 pb-1">
                 <Stat label="Night" value={longDate(night.date)} />
-                <Stat label="Recovery" value={night.recovery !== null ? `${night.recovery}%` : "—"} />
+                <Stat
+                  label="Recovery"
+                  value={night.recovery !== null ? `${night.recovery}%` : "—"}
+                />
                 <Stat label="Asleep" value={duration(night.asleepMin)} />
                 <Stat label="In bed" value={`${clock(night.bed)} – ${clock(night.wake)}`} />
               </div>
