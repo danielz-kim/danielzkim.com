@@ -10,6 +10,16 @@
     "featured": true
   },
   {
+    "name": "Wearable Dictionary",
+    "kind": "",
+    "description": "",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "https://wearabledictionary.danielzkim.com/",
+    "featured": true
+  },
+  {
     "name": "NIA",
     "kind": "Neurotech · SaaS",
     "description": "The neurotech industry's competitive intelligence layer — tracking the companies, filings, and signals shaping the field.",
@@ -71,16 +81,6 @@
     "stat": null,
     "tags": [],
     "url": "https://www.fitbowl.app/",
-    "featured": true
-  },
-  {
-    "name": "Wearable Dictionary",
-    "kind": "",
-    "description": "",
-    "status": "active",
-    "stat": null,
-    "tags": [],
-    "url": "https://wearabledictionary.danielzkim.com/",
     "featured": true
   }
 ]
