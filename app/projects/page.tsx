@@ -1,8 +1,7 @@
 import Text3D from "@/components/text-3d/Text3D";
 import ProjectCard from "@/components/ProjectCard";
 import FadeIn from "@/components/FadeIn";
-import projectsData from "@/content/projects.json";
-import type { Project } from "@/lib/types";
+import { visibleProjects as projects } from "@/lib/projects";
 
 export const metadata = {
   title: "Projects — Daniel Kim",
@@ -10,8 +9,6 @@ export const metadata = {
 };
 
 export default function ProjectsPage() {
-  const projects = projectsData as Project[];
-
   return (
     <div className="pt-28 pb-24">
       <div className="max-w-grid mx-auto px-6">

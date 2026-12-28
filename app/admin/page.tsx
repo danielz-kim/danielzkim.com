@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import type { WorkHistoryEntry } from "@/lib/types";
+import { CHUNK_BYTES, MAX_UPLOAD_MB, UPLOAD_TYPES } from "@/lib/upload-limits";
 
 type Tab = "writing" | "work" | "projects" | "reading";
 
@@ -17,6 +18,37 @@ function apiFetch(url: string, password: string, options?: RequestInit) {
       ...(options?.headers ?? {}),
     },
   });
+}
+
+/** Send a file to the site in pieces. Returns its address there. */
+async function uploadFile(
+  file: File,
+  projectName: string,
+  password: string,
+  onProgress: (percent: number) => void
+): Promise<string> {
+  const send = async (options: RequestInit) => {
+    const res = await apiFetch("/api/admin/upload", password, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `upload failed (${res.status})`);
+    return data;
+  };
+  const pieces: string[] = [];
+  for (let at = 0; at < file.size; at += CHUNK_BYTES) {
+    onProgress(Math.round((at / file.size) * 100));
+    const { sha } = await send({
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file.slice(at, at + CHUNK_BYTES),
+    });
+    pieces.push(sha);
+  }
+  onProgress(100);
+  const { path } = await send({
+    method: "PUT",
+    body: JSON.stringify({ name: projectName, type: file.type, pieces }),
+  });
+  return path;
 }
 
 function titleToSlug(title: string) {
@@ -49,12 +81,13 @@ interface Project {
   name: string;
   kind: string;
   description: string;
-  status: "profitable" | "active" | "in development" | "archived";
+  status: "profitable" | "live" | "active" | "in development" | "archived";
   stat?: string | null;
   tags: string[];
   url?: string;
   featured: boolean;
   previewImage?: string;
+  previewVideo?: string;
   caseStudy?: string;
 }
 
@@ -126,6 +159,7 @@ const defaultProject: {
   url: string;
   featured: boolean;
   previewImage: string;
+  previewVideo: string;
   caseStudy: string;
 } = {
   name: "",
@@ -135,8 +169,9 @@ const defaultProject: {
   stat: "",
   tags: "",
   url: "",
-  featured: false,
+  featured: true,
   previewImage: "",
+  previewVideo: "",
   caseStudy: "",
 };
 
@@ -185,10 +220,12 @@ function Field({
 
 function FormActions({
   saving,
+  progress,
   onSave,
   onCancel,
 }: {
   saving: boolean;
+  progress?: string;
   onSave: () => void;
   onCancel: () => void;
 }) {
@@ -199,7 +236,7 @@ function FormActions({
         disabled={saving}
         className="bg-primary text-white text-sm px-4 py-2 rounded hover:bg-neutral-800 disabled:opacity-50 transition-colors"
       >
-        {saving ? "Saving…" : "Save"}
+        {saving ? progress || "Saving…" : "Save"}
       </button>
       <button
         onClick={onCancel}
@@ -616,9 +653,131 @@ function WorkEntryForm({
   );
 }
 
+interface ProjectFiles {
+  video?: File;
+  image?: File;
+}
+
+/** Pick a file, uploaded on save, or type the address of one already online. */
+function MediaField({
+  label,
+  kind,
+  value,
+  onChange,
+  file,
+  onFile,
+}: {
+  label: string;
+  kind: "video" | "image";
+  value: string;
+  onChange: (value: string) => void;
+  file?: File;
+  onFile: (file?: File) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [localUrl, setLocalUrl] = useState("");
+  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const src = file ? localUrl : value;
+
+  useEffect(() => {
+    if (!file) return setLocalUrl("");
+    const url = URL.createObjectURL(file);
+    setLocalUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  useEffect(() => setFailed(false), [src]);
+
+  const accept = Object.keys(UPLOAD_TYPES).filter((type) => type.startsWith(kind));
+
+  function pick(picked?: File) {
+    if (!picked) return;
+    if (!accept.includes(picked.type)) {
+      setError(kind === "video" ? "Choose an .mp4 file" : "Choose a PNG, JPG or WebP file");
+    } else if (picked.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setError(
+        `That file is ${Math.ceil(picked.size / 1024 / 1024)} MB; the limit is ${MAX_UPLOAD_MB} MB`
+      );
+    } else {
+      setError("");
+      onFile(picked);
+    }
+  }
+
+  const mediaCls = "mt-2 w-full max-w-[240px] aspect-video object-cover rounded border border-neutral-200 bg-neutral-100";
+
+  return (
+    <div className="min-w-0">
+      <span className={labelCls}>{label}</span>
+      <div className="flex gap-2">
+        <input
+          className={inputCls}
+          aria-label={`${label} address`}
+          value={file ? file.name : value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={Boolean(file)}
+          placeholder={kind === "video" ? "Choose an MP4…" : "/images/projects/nia.png"}
+        />
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="text-sm bg-primary text-white px-3 py-2 rounded hover:bg-neutral-800 transition-colors shrink-0"
+        >
+          Choose file
+        </button>
+        {(file || value) && (
+          <button
+            type="button"
+            onClick={() => (file ? onFile(undefined) : onChange(""))}
+            className="text-xs text-secondary hover:text-red-500 transition-colors shrink-0"
+          >
+            {file ? "Undo" : "Remove"}
+          </button>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept.join(",")}
+        aria-label={`${label} file`}
+        className="hidden"
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {src &&
+        (failed ? (
+          <p className="text-xs text-tertiary mt-2">
+            {file
+              ? "This browser can't play this file. Export it as H.264 MP4 so it plays everywhere."
+              : "Not available yet. New uploads take a minute or two to go live."}
+          </p>
+        ) : kind === "video" ? (
+          <video
+            key={src}
+            src={src}
+            autoPlay
+            muted
+            loop
+            playsInline
+            onError={() => setFailed(true)}
+            className={mediaCls}
+          />
+        ) : (
+          <img src={src} alt="" onError={() => setFailed(true)} className={mediaCls} />
+        ))}
+    </div>
+  );
+}
+
 function ProjectForm({
   form,
   setForm,
+  files,
+  setFiles,
+  progress,
   isNew,
   saving,
   onSave,
@@ -626,6 +785,9 @@ function ProjectForm({
 }: {
   form: typeof defaultProject;
   setForm: (f: typeof defaultProject) => void;
+  files: ProjectFiles;
+  setFiles: (f: ProjectFiles) => void;
+  progress: string;
   isNew: boolean;
   saving: boolean;
   onSave: () => void;
@@ -678,6 +840,7 @@ function ProjectForm({
             onChange={(e) => set("status", e.target.value)}
           >
             <option value="active">active</option>
+            <option value="live">live</option>
             <option value="profitable">profitable</option>
             <option value="in development">in development</option>
             <option value="archived">archived</option>
@@ -711,14 +874,23 @@ function ProjectForm({
         />
       </Field>
 
-      <Field label="Preview image URL (shown on hover)">
-        <input
-          className={inputCls}
-          value={form.previewImage}
-          onChange={(e) => set("previewImage", e.target.value)}
-          placeholder="/images/projects/nia.png"
-        />
-      </Field>
+      <MediaField
+        label="Preview video (MP4, plays on hover)"
+        kind="video"
+        value={form.previewVideo}
+        onChange={(v) => set("previewVideo", v)}
+        file={files.video}
+        onFile={(video) => setFiles({ ...files, video })}
+      />
+
+      <MediaField
+        label="Preview image (shown on hover if there's no video)"
+        kind="image"
+        value={form.previewImage}
+        onChange={(v) => set("previewImage", v)}
+        file={files.image}
+        onFile={(image) => setFiles({ ...files, image })}
+      />
 
       <label className="flex items-center gap-2 cursor-pointer">
         <input
@@ -727,7 +899,7 @@ function ProjectForm({
           onChange={(e) => set("featured", e.target.checked)}
           className="accent-primary"
         />
-        <span className="text-sm text-secondary">Featured on homepage</span>
+        <span className="text-sm text-secondary">Featured (untick to hide it from the site)</span>
       </label>
 
       <Field label="Case study (Markdown / MDX, optional)">
@@ -741,7 +913,7 @@ function ProjectForm({
         />
       </Field>
 
-      <FormActions saving={saving} onSave={onSave} onCancel={onCancel} />
+      <FormActions saving={saving} progress={progress} onSave={onSave} onCancel={onCancel} />
     </div>
   );
 }
@@ -1106,6 +1278,60 @@ function WorkHistoryListItem({
   );
 }
 
+function ProjectListItem({
+  project,
+  isEditing,
+  onOpen,
+  onDelete,
+}: {
+  project: Project;
+  isEditing: boolean;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const dragControls = useDragControls();
+
+  return (
+    <Reorder.Item
+      value={project}
+      as="div"
+      dragListener={false}
+      dragControls={dragControls}
+      className={`bg-white border rounded-lg p-3 flex items-center gap-2 transition-colors ${
+        isEditing ? "border-primary shadow-sm" : "border-neutral-200"
+      }`}
+    >
+      <div
+        onPointerDown={(e) => dragControls.start(e)}
+        title="Drag to reorder"
+        className="cursor-grab active:cursor-grabbing text-tertiary hover:text-primary shrink-0 select-none touch-none px-2 py-3 -ml-2"
+      >
+        ⠿
+      </div>
+      <div
+        onClick={onOpen}
+        className={`min-w-0 flex-1 cursor-pointer ${project.featured ? "" : "opacity-50"}`}
+      >
+        <p className="text-sm font-medium text-primary truncate">{project.name}</p>
+        <div className="flex items-center gap-2 mt-1">
+          <StatusBadge status={project.status} />
+          {!project.featured && <span className="text-xs text-secondary">Hidden from site</span>}
+        </div>
+      </div>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete();
+        }}
+        aria-label="Delete"
+        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
+      >
+        ×
+      </button>
+    </Reorder.Item>
+  );
+}
+
 // ── StatusBadge ───────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
@@ -1248,6 +1474,8 @@ export default function AdminPage() {
   const [workEntryForm, setWorkEntryForm] = useState<WorkHistoryEntry>(defaultWorkEntry);
   const [caseStudyForm, setCaseStudyForm] = useState(defaultWork);
   const [projectForm, setProjectForm] = useState(defaultProject);
+  const [projectFiles, setProjectFiles] = useState<ProjectFiles>({});
+  const [uploadProgress, setUploadProgress] = useState("");
   const [bookForm, setBookForm] = useState(defaultBook);
 
   const [editingWriting, setEditingWriting] = useState<string | null>(null);
@@ -1587,14 +1815,34 @@ export default function AdminPage() {
       url: p.url ?? "",
       featured: p.featured,
       previewImage: p.previewImage ?? "",
+      previewVideo: p.previewVideo ?? "",
       caseStudy: p.caseStudy ?? "",
     });
+    setProjectFiles({});
     setEditingProject(p.name);
     setNewProject(false);
   }
 
   async function saveProject() {
     setSaving(true);
+    let { previewImage, previewVideo } = projectForm;
+    try {
+      const upload = (file: File, what: string) =>
+        uploadFile(file, projectForm.name, password, (percent) =>
+          setUploadProgress(`Uploading ${what}… ${percent}%`)
+        );
+      if (projectFiles.video) previewVideo = await upload(projectFiles.video, "video");
+      if (projectFiles.image) previewImage = await upload(projectFiles.image, "image");
+    } catch (err) {
+      showToast(`Error: ${err instanceof Error ? err.message : err}`);
+      setSaving(false);
+      return;
+    } finally {
+      setUploadProgress("");
+    }
+    setProjectForm({ ...projectForm, previewImage, previewVideo });
+    setProjectFiles({});
+
     const project = {
       name: projectForm.name,
       kind: projectForm.kind,
@@ -1604,7 +1852,8 @@ export default function AdminPage() {
       tags: tagsToArray(projectForm.tags),
       ...(projectForm.url ? { url: projectForm.url } : {}),
       featured: projectForm.featured,
-      ...(projectForm.previewImage ? { previewImage: projectForm.previewImage } : {}),
+      ...(previewImage ? { previewImage } : {}),
+      ...(previewVideo ? { previewVideo } : {}),
       ...(projectForm.caseStudy ? { caseStudy: projectForm.caseStudy } : {}),
     };
 
@@ -1642,6 +1891,20 @@ export default function AdminPage() {
     );
     await loadData();
     if (editingProject === name) setEditingProject(null);
+  }
+
+  const projectReorderTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleReorderProjects(newOrder: Project[]) {
+    setProjectsList(newOrder);
+    if (projectReorderTimeout.current) clearTimeout(projectReorderTimeout.current);
+    projectReorderTimeout.current = setTimeout(async () => {
+      const res = await apiFetch("/api/admin/projects/reorder", password, {
+        method: "PUT",
+        body: JSON.stringify({ names: newOrder.map((p) => p.name) }),
+      }).catch(() => null);
+      showToast(res?.ok ? "Order saved" : "Error: the new order wasn't saved. Try again.");
+    }, 500);
   }
 
   // ── reading CRUD ────────────────────────────────────────────────────────────
@@ -1866,6 +2129,7 @@ export default function AdminPage() {
                     setShowCaseStudyEditor(false);
                   } else if (tab === "projects") {
                     setProjectForm(defaultProject);
+                    setProjectFiles({});
                     setEditingProject(null);
                     setNewProject(true);
                   } else {
@@ -1932,42 +2196,25 @@ export default function AdminPage() {
               </Reorder.Group>
             )}
 
-            {tab === "projects" &&
-              projectsList.map((item) => (
-                <div
-                  key={item.name}
-                  onClick={() => openProject(item)}
-                  className={`bg-white border rounded-lg p-3 cursor-pointer transition-colors hover:border-neutral-300 ${
-                    editingProject === item.name
-                      ? "border-primary shadow-sm"
-                      : "border-neutral-200"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-primary truncate">
-                        {item.name}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <StatusBadge status={item.status} />
-                        {item.featured && (
-                          <span className="text-xs text-tertiary">★ featured</span>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteProject(item.name);
-                      }}
-                      aria-label="Delete"
-        className="w-10 h-10 -m-2 flex items-center justify-center text-tertiary hover:text-red-500 text-lg leading-none shrink-0 transition-colors"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              ))}
+            {tab === "projects" && (
+              <Reorder.Group
+                as="div"
+                axis="y"
+                values={projectsList}
+                onReorder={handleReorderProjects}
+                className="space-y-2"
+              >
+                {projectsList.map((item) => (
+                  <ProjectListItem
+                    key={item.name}
+                    project={item}
+                    isEditing={editingProject === item.name}
+                    onOpen={() => openProject(item)}
+                    onDelete={() => deleteProject(item.name)}
+                  />
+                ))}
+              </Reorder.Group>
+            )}
 
             {tab === "reading" && (
               <Reorder.Group
@@ -2032,6 +2279,9 @@ export default function AdminPage() {
                 <ProjectForm
                   form={projectForm}
                   setForm={setProjectForm}
+                  files={projectFiles}
+                  setFiles={setProjectFiles}
+                  progress={uploadProgress}
                   isNew={newProject}
                   saving={saving}
                   onSave={saveProject}

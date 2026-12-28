@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import FadeIn from "@/components/FadeIn";
 import ProjectCard from "@/components/ProjectCard";
 import type { Project } from "@/lib/types";
@@ -11,10 +11,11 @@ const PREVIEW_HEIGHT = (PREVIEW_WIDTH * 9) / 16;
 const CURSOR_OFFSET = 24;
 
 export default function ProjectsGrid({ projects }: { projects: Project[] }) {
+  const reduceMotion = useReducedMotion();
   const [hover, setHover] = useState<{ project: Project; x: number; y: number } | null>(null);
 
   const handleMove = (project: Project) => (e: React.MouseEvent) => {
-    if (!project.previewImage) return;
+    if (!project.previewImage && !project.previewVideo) return;
     setHover({ project, x: e.clientX, y: e.clientY });
   };
 
@@ -44,7 +45,7 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
       </div>
 
       <AnimatePresence>
-        {hover?.project.previewImage && (
+        {hover && (
           <motion.div
             key={hover.project.name}
             initial={{ opacity: 0, scale: 0.9 }}
@@ -54,12 +55,25 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
             className="pointer-events-none fixed z-50"
             style={{ left: clampedLeft, top: clampedTop }}
           >
-            <img
-              src={hover.project.previewImage}
-              alt=""
-              className="rounded-lg shadow-xl border border-border bg-border-faint object-cover"
-              style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
-            />
+            {hover.project.previewVideo ? (
+              <video
+                src={hover.project.previewVideo}
+                poster={hover.project.previewImage}
+                autoPlay={!reduceMotion}
+                muted
+                loop
+                playsInline
+                className="rounded-lg shadow-xl border border-border bg-border-faint object-cover"
+                style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
+              />
+            ) : (
+              <img
+                src={hover.project.previewImage}
+                alt=""
+                className="rounded-lg shadow-xl border border-border bg-border-faint object-cover"
+                style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
+              />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -43,7 +43,7 @@ export async function getFile(filePath: string): Promise<{ content: string; sha:
 
 export async function putFile(
   filePath: string,
-  content: string,
+  content: string | Buffer,
   message: string,
   sha?: string
 ): Promise<void> {
@@ -52,7 +52,9 @@ export async function putFile(
     headers: { ...githubHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({
       message,
-      content: Buffer.from(content, "utf-8").toString("base64"),
+      content: (typeof content === "string" ? Buffer.from(content, "utf-8") : content).toString(
+        "base64"
+      ),
       branch: BRANCH,
       ...(sha ? { sha } : {}),
     }),
@@ -67,4 +69,23 @@ export async function deleteFile(filePath: string, message: string, sha: string)
     body: JSON.stringify({ message, sha, branch: BRANCH }),
   });
   if (!res.ok) throw new Error(`GitHub delete ${filePath} failed: ${res.status} ${await res.text()}`);
+}
+
+const blobUrl = `https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`;
+
+/** Store bytes in the repository without publishing them. Returns their id. */
+export async function createBlob(bytes: Buffer): Promise<string> {
+  const res = await fetch(blobUrl, {
+    method: "POST",
+    headers: { ...githubHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ content: bytes.toString("base64"), encoding: "base64" }),
+  });
+  if (!res.ok) throw new Error(`GitHub blob upload failed: ${res.status} ${await res.text()}`);
+  return (await res.json()).sha;
+}
+
+export async function getBlob(sha: string): Promise<Buffer> {
+  const res = await fetch(`${blobUrl}/${sha}`, { headers: githubHeaders(), cache: "no-store" });
+  if (!res.ok) throw new Error(`GitHub blob ${sha} failed: ${res.status} ${await res.text()}`);
+  return Buffer.from((await res.json()).content, "base64");
 }

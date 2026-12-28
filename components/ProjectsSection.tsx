@@ -1,11 +1,8 @@
 import SectionHeader from "@/components/SectionHeader";
 import ProjectsGrid from "@/components/ProjectsGrid";
-import projectsData from "@/content/projects.json";
-import type { Project } from "@/lib/types";
+import { visibleProjects as projects } from "@/lib/projects";
 
 export default function ProjectsSection() {
-  const projects = projectsData as Project[];
-
   return (
     <section
       id="experiments"
