@@ -2,12 +2,13 @@
   {
     "name": "Wearable Wrapped",
     "kind": "",
-    "description": "",
+    "description": "Millions of people wear wearables every day, but very few know how they actually work. So I built Wearable Dictionary, where you can dissect the components of your wearable and better understand the technologies that make them work. ",
     "status": "active",
-    "stat": null,
+    "stat": "Over 10k views on X",
     "tags": [],
     "url": "https://wearablewrapped.danielzkim.com/",
-    "featured": true
+    "featured": true,
+    "previewVideo": "/videos/projects/wearable-wrapped-my7qb2px.mp4"
   },
   {
     "name": "Wearable Dictionary",
