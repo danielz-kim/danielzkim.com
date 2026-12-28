@@ -54,17 +54,6 @@
     "previewImage": "/images/projects/promptgen.png"
   },
   {
-    "name": "Neuraldrift",
-    "kind": "Audio · Weekend build",
-    "description": "A binaural soundwave generator and session timer — the weekend experiment that eventually led to Hemi.",
-    "status": "live",
-    "stat": "Built in a weekend · led to Hemi",
-    "tags": [],
-    "url": "https://neuraldrift.danielzkim.com/",
-    "featured": true,
-    "previewImage": "/images/projects/neuraldrift.png"
-  },
-  {
     "name": "Chess Twin",
     "kind": "",
     "description": "Created a platform where you can train a chess bot on your own games to play like you. ",
@@ -85,5 +74,16 @@
     "url": "https://www.fitbowl.app/",
     "featured": true,
     "previewImage": "/images/projects/fitbowl-my7qdhxe.png"
+  },
+  {
+    "name": "Neuraldrift",
+    "kind": "Audio · Weekend build",
+    "description": "A binaural soundwave generator and session timer — the weekend experiment that eventually led to Hemi.",
+    "status": "live",
+    "stat": "Built in a weekend · led to Hemi",
+    "tags": [],
+    "url": "https://neuraldrift.danielzkim.com/",
+    "featured": true,
+    "previewImage": "/images/projects/neuraldrift.png"
   }
 ]
