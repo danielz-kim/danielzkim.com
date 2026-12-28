@@ -77,11 +77,12 @@
   {
     "name": "FitBowl",
     "kind": "",
-    "description": "",
+    "description": "Building a competitive gamified wellness app for friend groups and couples who want to compete on sleep, steps, and workouts. ",
     "status": "active",
     "stat": null,
     "tags": [],
     "url": "https://www.fitbowl.app/",
-    "featured": true
+    "featured": true,
+    "previewImage": "/images/projects/fitbowl-my7qdhxe.png"
   }
 ]
