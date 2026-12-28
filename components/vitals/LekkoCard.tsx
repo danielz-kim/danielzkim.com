@@ -21,9 +21,6 @@ export default function LekkoCard() {
         <Text3D className="font-bold text-[clamp(20px,7vw,28px)] lg:text-[clamp(36px,3.4vw,52px)] tracking-[-0.01em] text-primary mt-3">
           Acquired by Rippling
         </Text3D>
-        <span className="text-[13px] text-muted mt-3">
-          Dev-tools startup — from a weekend build to acquisition.
-        </span>
       </div>
 
       <div className="flex items-center justify-between pt-3.5 border-t border-border-faint">

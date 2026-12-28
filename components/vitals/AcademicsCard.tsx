@@ -1,5 +1,4 @@
 import Text3D from "./Text3D";
-import ProgressBar from "./charts/ProgressBar";
 
 export default function AcademicsCard() {
   return (
@@ -25,16 +24,13 @@ export default function AcademicsCard() {
         </span>
       </div>
 
-      <div>
-        <ProgressBar percent={100} color="#bcbcba" />
-        <div className="flex justify-between mt-[11px]">
-          <span className="font-mono text-[9.5px] font-medium tracking-[0.12em] uppercase text-tertiary">
-            All Grades
-          </span>
-          <span className="font-mono text-[10.5px] text-primary">
-            A · A · A · A
-          </span>
-        </div>
+      <div className="flex items-center justify-between pt-3.5 border-t border-border-faint">
+        <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-tertiary">
+          All Grades
+        </span>
+        <span className="font-mono text-[10.5px] text-primary">
+          A · A · A · A
+        </span>
       </div>
     </div>
   );
