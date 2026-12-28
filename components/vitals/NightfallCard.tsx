@@ -1,6 +1,6 @@
 export default function NightfallCard() {
   return (
-    <div className="px-[22px] py-5 flex flex-col h-full">
+    <div className="px-[30px] py-6 flex flex-col h-full">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-tertiary">
           Nightfall

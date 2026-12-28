@@ -2,7 +2,7 @@ import ProgressBar from "./charts/ProgressBar";
 
 export default function AcademicsCard() {
   return (
-    <div className="px-[22px] py-6 flex flex-col h-full">
+    <div className="px-[30px] py-7 flex flex-col h-full">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-tertiary">
           Academics

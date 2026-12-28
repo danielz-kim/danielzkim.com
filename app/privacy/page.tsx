@@ -39,7 +39,7 @@ const sections: { heading: string; body: React.ReactNode }[] = [
     heading: "Other services",
     body: (
       <>
-        Some pages show public stats from Chess.com and other games, book
+        Some pages show public stats from Chess.com, book
         covers from Open Library, and an embedded chess bot from ChessTwin.
         Loading those may send your browser&apos;s request to those services,
         which have their own privacy policies.

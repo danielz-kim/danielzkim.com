@@ -1,6 +1,6 @@
 export default function SomneeCard() {
   return (
-    <div className="px-[26px] py-6 flex flex-col h-full">
+    <div className="px-[30px] py-6 flex flex-col h-full">
       <div className="flex items-center justify-between">
         <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-tertiary">
           Somnee
