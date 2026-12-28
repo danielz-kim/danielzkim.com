@@ -22,6 +22,17 @@
     "previewVideo": "/videos/projects/wearable-dictionary-my7qn4ik.mp4"
   },
   {
+    "name": "FitBowl",
+    "kind": "",
+    "description": "Building a competitive gamified wellness app for friend groups and couples who want to compete on sleep, steps, and workouts. ",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "https://www.fitbowl.app/",
+    "featured": true,
+    "previewImage": "/images/projects/fitbowl-my7qdhxe.png"
+  },
+  {
     "name": "NIA",
     "kind": "Neurotech · SaaS",
     "description": "The neurotech industry's competitive intelligence layer — tracking the companies, filings, and signals shaping the field.",
@@ -64,17 +75,6 @@
     "url": "https://chesstwin.danielzkim.com/",
     "featured": true,
     "previewImage": "/images/projects/chess-twin-my7qhiiv.png"
-  },
-  {
-    "name": "FitBowl",
-    "kind": "",
-    "description": "Building a competitive gamified wellness app for friend groups and couples who want to compete on sleep, steps, and workouts. ",
-    "status": "active",
-    "stat": null,
-    "tags": [],
-    "url": "https://www.fitbowl.app/",
-    "featured": true,
-    "previewImage": "/images/projects/fitbowl-my7qdhxe.png"
   },
   {
     "name": "Neuraldrift",
