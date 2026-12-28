@@ -33,6 +33,28 @@
     "previewImage": "/images/projects/fitbowl-my7qdhxe.png"
   },
   {
+    "name": "Chess Twin",
+    "kind": "",
+    "description": "Created a platform where you can train a chess bot on your own games to play like you. ",
+    "status": "active",
+    "stat": null,
+    "tags": [],
+    "url": "https://chesstwin.danielzkim.com/",
+    "featured": true,
+    "previewImage": "/images/projects/chess-twin-my7qhiiv.png"
+  },
+  {
+    "name": "Neuraldrift",
+    "kind": "Audio · Weekend build",
+    "description": "A binaural soundwave generator and session timer — the weekend experiment that eventually led to Hemi.",
+    "status": "live",
+    "stat": "Built in a weekend · led to Hemi",
+    "tags": [],
+    "url": "https://neuraldrift.danielzkim.com/",
+    "featured": true,
+    "previewImage": "/images/projects/neuraldrift.png"
+  },
+  {
     "name": "NIA",
     "kind": "Neurotech · SaaS",
     "description": "The neurotech industry's competitive intelligence layer — tracking the companies, filings, and signals shaping the field.",
@@ -64,27 +86,5 @@
     "url": "https://uxpromptgenerator.netlify.app/",
     "featured": false,
     "previewImage": "/images/projects/promptgen.png"
-  },
-  {
-    "name": "Chess Twin",
-    "kind": "",
-    "description": "Created a platform where you can train a chess bot on your own games to play like you. ",
-    "status": "active",
-    "stat": null,
-    "tags": [],
-    "url": "https://chesstwin.danielzkim.com/",
-    "featured": true,
-    "previewImage": "/images/projects/chess-twin-my7qhiiv.png"
-  },
-  {
-    "name": "Neuraldrift",
-    "kind": "Audio · Weekend build",
-    "description": "A binaural soundwave generator and session timer — the weekend experiment that eventually led to Hemi.",
-    "status": "live",
-    "stat": "Built in a weekend · led to Hemi",
-    "tags": [],
-    "url": "https://neuraldrift.danielzkim.com/",
-    "featured": true,
-    "previewImage": "/images/projects/neuraldrift.png"
   }
 ]
