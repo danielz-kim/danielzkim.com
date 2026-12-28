@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { clsx } from "clsx";
 import type { WhoopNight } from "@/lib/whoop-api";
 import { LABEL_ROW, columnsFor, layoutFor, type View } from "./layout";
+import { drawShadow, drawSphere, project, type Camera, type Vec3 } from "./scene";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "date", label: "Date" },
@@ -13,27 +14,37 @@ const VIEWS: { id: View; label: string }[] = [
 ];
 
 const EMPTY = "#d4d4d2";
-const BLEED = 24; // canvas margin around the dots, so pushed ones aren't clipped
-const BREATH = 0.17; // how much the idle wave swells each dot
+const BLEED = 40; // canvas margin around the dots, so lifted ones aren't clipped
+const MAX_TILT = 0.26; // radians the square leans towards the pointer
+const PICK_LIFT = 1.9; // how far the picked dot rises, in dot spacings
 const RIPPLE_SPEED = 620; // px per second
 const RIPPLE_LIFE = 1.6; // seconds
 
 interface Dot {
   x: number;
   y: number;
+  z: number;
   r: number;
   vx: number;
   vy: number;
+  vz: number;
   vr: number;
   wake: number; // when this dot starts moving, in seconds
 }
 
-/** Recovery as ink: light gray at 0, near-black at 100. */
-function ink(recovery: number | null) {
-  if (recovery === null) return null;
-  const v = Math.round(200 - 185 * (recovery / 100));
-  return `rgb(${v},${v},${v})`;
-}
+/** The square leans towards the pointer, less so while it's being read. */
+const leanTo = (pointer: { x: number; y: number }, size: number, open: boolean): Camera => {
+  const lean = MAX_TILT * (open ? 0.45 : 1);
+  return {
+    size,
+    tiltX: (pointer.y / size - 0.5) * 2 * lean,
+    tiltY: (pointer.x / size - 0.5) * 2 * lean,
+  };
+};
+
+/** Recovery as a gray: light at 0, near-black at 100. Null if never scored. */
+const toneOf = (recovery: number | null) =>
+  recovery === null ? null : 195 - 175 * (recovery / 100);
 
 function clock(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -91,6 +102,8 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
     ripples: [] as { x: number; y: number; t: number }[],
     selected: null as number | null,
     open: false,
+    camera: { size: 0, tiltX: 0, tiltY: 0 } as Camera,
+    light: null as Vec3 | null,
     revealed: false,
     kick: () => {},
   });
@@ -114,16 +127,27 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
     const { targets, labels } = layout;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fontFamily = getComputedStyle(canvas).fontFamily;
-    const colors = targets.map((_, i) => (i < nights.length ? ink(nights[i].recovery) : EMPTY));
+    const tones = nights.map((n) => toneOf(n.recovery));
+    const paint = targets.map((_, i) => i);
+    s.camera.size = size;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round((size + BLEED * 2) * dpr);
-    canvas.height = Math.round((size + LABEL_ROW + BLEED) * dpr);
+    canvas.height = Math.round((size + BLEED * 2) * dpr);
     const fromCenter = (p: { x: number; y: number }) => Math.hypot(p.x - size / 2, p.y - size / 2) / size;
 
     const now = performance.now() / 1000;
     if (s.dots.length !== targets.length) {
-      s.dots = targets.map((t) => ({ x: t.x, y: t.y, r: 0, vx: 0, vy: 0, vr: 0, wake: Infinity }));
+      s.dots = targets.map((t) => ({
+        ...t,
+        z: -pitch * 3,
+        r: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        vr: 0,
+        wake: Infinity,
+      }));
       s.revealed = false;
     } else if (s.revealed) {
       // A change of view leaves from the center outwards.
@@ -134,6 +158,41 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
     let last = 0;
     let visible = false;
 
+    // The light hangs above the pointer, or up and to the left without one.
+    const lightHome = (): Vec3 =>
+      s.pointer && !reduced.matches
+        ? { ...s.pointer, z: size * 0.45 }
+        : { x: size * 0.1, y: -size * 0.15, z: size * 0.75 };
+    s.light ??= lightHome();
+
+    /** Ease the camera and light. Returns whether they're still travelling. */
+    const aim = (t: number, dt: number) => {
+      const { camera } = s;
+      const light = s.light!;
+      let tiltX = 0;
+      let tiltY = 0;
+      if (!reduced.matches && s.pointer) {
+        ({ tiltX, tiltY } = leanTo(s.pointer, size, s.open));
+      } else if (!reduced.matches && !s.open) {
+        tiltY = Math.sin(t * 0.45) * MAX_TILT * 0.6;
+        tiltX = Math.cos(t * 0.36) * MAX_TILT * 0.45;
+      }
+      const goal = lightHome();
+      const ease = reduced.matches ? 1 : 1 - Math.exp(-dt * 6);
+      const gap =
+        Math.abs(tiltX - camera.tiltX) * size +
+        Math.abs(tiltY - camera.tiltY) * size +
+        Math.abs(goal.x - light.x) +
+        Math.abs(goal.y - light.y) +
+        Math.abs(goal.z - light.z);
+      camera.tiltX += (tiltX - camera.tiltX) * ease;
+      camera.tiltY += (tiltY - camera.tiltY) * ease;
+      light.x += (goal.x - light.x) * ease;
+      light.y += (goal.y - light.y) * ease;
+      light.z += (goal.z - light.z) * ease;
+      return gap > 0.5;
+    };
+
     const step = (t: number, dt: number) => {
       const reach = Math.max(46, pitch * 2.6);
       let moving = false;
@@ -143,49 +202,60 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
           return;
         }
         const home = targets[i];
+        const isNight = i < nights.length;
         let tx = home.x;
         let ty = home.y;
+        let tz = 0;
         let tr = home.r;
-        if (i === s.selected && home.r > 0) tr = Math.max(home.r * 1.45, 5);
-        if (!reduced.matches) {
-          // Idle, rings of swell travel out from the center. Once the
-          // explanation is open the dots hold still, so size means only sleep.
+        const picked = i === s.selected && home.r > 0;
+        if (picked) {
+          tr = Math.max(home.r * 1.3, 5);
+          tz = pitch * PICK_LIFT;
+        }
+        if (!reduced.matches && isNight) {
+          // Idle, waves of height travel out from the center. Once the
+          // explanation is open the dots settle, so size means only sleep.
           if (!s.open) {
             moving = true;
-            tr *= 1 + BREATH * Math.sin(t * 1.5 - fromCenter(home) * 9);
+            if (!picked) tz += pitch * (0.75 + 0.75 * Math.sin(t * 1.5 - fromCenter(home) * 9));
           }
-          if (s.pointer && i !== s.selected) {
-            const dx = home.x - s.pointer.x;
-            const dy = home.y - s.pointer.y;
+          if (s.pointer && !picked) {
+            const at = project({ ...home, z: 0 }, s.camera);
+            const dx = at.x - s.pointer.x;
+            const dy = at.y - s.pointer.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const push = Math.exp(-((dist / reach) ** 2)) * pitch * 0.75;
-            tx += (dx / dist) * push;
-            ty += (dy / dist) * push;
+            const push = Math.exp(-((dist / reach) ** 2)) * pitch;
+            tx += (dx / dist) * push * 0.7;
+            ty += (dy / dist) * push * 0.7;
+            tz -= push * 0.6;
           }
           for (const ripple of s.ripples) {
             const dx = home.x - ripple.x;
             const dy = home.y - ripple.y;
             const dist = Math.hypot(dx, dy) || 1;
             const age = t - ripple.t;
-            const front = (dist - age * RIPPLE_SPEED) / 42;
-            const lift = Math.exp(-front * front) * (1 - age / RIPPLE_LIFE) * pitch * 1.1;
-            tx += (dx / dist) * lift;
-            ty += (dy / dist) * lift;
+            const front = (dist - age * RIPPLE_SPEED) / 46;
+            const lift = Math.exp(-front * front) * (1 - age / RIPPLE_LIFE) * pitch;
+            tx += (dx / dist) * lift * 0.5;
+            ty += (dy / dist) * lift * 0.5;
+            tz += lift * 4.5;
           }
         }
         if (reduced.matches) {
-          Object.assign(d, { x: tx, y: ty, r: tr, vx: 0, vy: 0, vr: 0 });
+          Object.assign(d, { x: tx, y: ty, z: tz, r: tr, vx: 0, vy: 0, vz: 0, vr: 0 });
           return;
         }
         d.vx += ((tx - d.x) * 190 - d.vx * 21) * dt;
         d.vy += ((ty - d.y) * 190 - d.vy * 21) * dt;
+        d.vz += ((tz - d.z) * 170 - d.vz * 17) * dt;
         d.vr += ((tr - d.r) * 260 - d.vr * 24) * dt;
         d.x += d.vx * dt;
         d.y += d.vy * dt;
+        d.z += d.vz * dt;
         d.r += d.vr * dt;
         if (
-          Math.abs(d.vx) + Math.abs(d.vy) + Math.abs(d.vr) > 0.5 ||
-          Math.abs(tx - d.x) + Math.abs(ty - d.y) + Math.abs(tr - d.r) > 0.05
+          Math.abs(d.vx) + Math.abs(d.vy) + Math.abs(d.vz) + Math.abs(d.vr) > 0.5 ||
+          Math.abs(tx - d.x) + Math.abs(ty - d.y) + Math.abs(tz - d.z) + Math.abs(tr - d.r) > 0.05
         ) {
           moving = true;
         }
@@ -195,30 +265,32 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
 
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size + BLEED * 2, size + LABEL_ROW + BLEED);
+      ctx.clearRect(0, 0, size + BLEED * 2, size + BLEED * 2);
       ctx.translate(BLEED, BLEED);
+      const light = s.light!;
+      const placed = s.dots.map((d) => project(d, s.camera));
+      paint.sort((a, b) => placed[a].z - placed[b].z);
+
+      // Every shadow falls on the page, so they all go under every sphere.
       s.dots.forEach((d, i) => {
-        if (d.r < 0.1) return;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        const color = colors[i];
-        if (color) {
-          ctx.fillStyle = color;
-          ctx.fill();
-        } else {
-          // Slept, but WHOOP never scored a recovery: an open ring.
-          ctx.strokeStyle = "#8c8c8c";
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
+        if (i >= nights.length || d.r < 0.4) return;
+        const floor = project({ x: d.x, y: d.y, z: 0 }, s.camera);
+        const tone = tones[i];
+        const strength = tone === null ? 0.35 : 1 - tone / 400;
+        drawShadow(ctx, floor, d.r * floor.scale, Math.max(0, d.z), strength, light);
       });
-      const marked = s.selected === null ? null : s.dots[s.selected];
-      if (marked && marked.r > 0.5) {
-        ctx.beginPath();
-        ctx.arc(marked.x, marked.y, marked.r + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = "#0f0f0f";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      for (const i of paint) {
+        const p = placed[i];
+        const r = s.dots[i].r * p.scale;
+        if (r < 0.1) continue;
+        if (i < nights.length) {
+          drawSphere(ctx, p, r, tones[i], light);
+        } else {
+          ctx.fillStyle = EMPTY;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.font = `10px ${fontFamily}`;
       ctx.fillStyle = "#6f6f6d";
@@ -237,9 +309,10 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
       s.ripples = s.ripples.filter((r) => t - r.t < RIPPLE_LIFE);
       const steps = Math.max(1, Math.ceil(elapsed * 120));
       let moving = false;
+      const aiming = aim(t, elapsed);
       for (let i = 0; i < steps; i++) moving = step(t, elapsed / steps);
       draw();
-      frame = visible && (moving || s.ripples.length > 0) ? requestAnimationFrame(tick) : 0;
+      frame = visible && (moving || aiming || s.ripples.length > 0) ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
     };
     const kick = () => {
@@ -274,14 +347,17 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
     return { x: e.clientX - box.left - BLEED, y: e.clientY - box.top - BLEED };
   };
 
-  // Hit-test where dots belong, not where they've been pushed to, so the
-  // selection doesn't flicker as they move out of the way.
+  // Hit-test where dots belong once the square has finished leaning, not where
+  // they are mid-move, and at the height a picked dot rises to. That keeps the
+  // pick under the pointer and stops it flickering.
   const nearest = (p: { x: number; y: number }) => {
     let best: number | null = null;
     let bestDist = pitch * 1.2;
+    const camera = reduceMotion ? { size, tiltX: 0, tiltY: 0 } : leanTo(p, size, open);
     layout.targets.forEach((t, i) => {
       if (i >= nights.length) return;
-      const dist = Math.hypot(t.x - p.x, t.y - p.y);
+      const at = project({ ...t, z: pitch * PICK_LIFT }, camera);
+      const dist = Math.hypot(at.x - p.x, at.y - p.y);
       if (dist < bestDist) {
         best = i;
         bestDist = dist;
@@ -359,8 +435,8 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
         onBlur={() => setSelected(null)}
         style={{
           width: `calc(100% + ${BLEED * 2}px)`,
-          height: (size || 440) + LABEL_ROW + BLEED,
-          margin: `${-BLEED}px ${-BLEED}px 0`,
+          height: (size || 440) + BLEED * 2,
+          margin: `${-BLEED}px ${-BLEED}px ${LABEL_ROW - BLEED}px`,
           touchAction: "pan-y",
         }}
         className="block max-w-none font-mono cursor-crosshair rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-tertiary"
@@ -371,7 +447,7 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
         aria-expanded={open}
         aria-controls="night-field-explanation"
         onClick={toggle}
-        className="text-[13px] text-secondary underline underline-offset-4 decoration-border hover:text-primary hover:decoration-primary transition-colors duration-200 py-2"
+        className="relative text-[13px] text-secondary underline underline-offset-4 decoration-border hover:text-primary hover:decoration-primary transition-colors duration-200 py-2"
       >
         What are these dots?
       </button>
@@ -388,8 +464,8 @@ export default function NightField({ nights }: { nights: WhoopNight[] }) {
             >
               <p className="text-[15px] leading-[1.6] text-primary mt-3 mb-0">
                 Each one is a night of my sleep, synced from WHOOP. The bigger the dot, the longer I
-                slept. The darker it is, the better I recovered. Open rings weren&apos;t scored, and
-                the faint specks are nights that haven&apos;t happened yet.
+                slept. The darker it is, the better I recovered. The white ones weren&apos;t scored,
+                and the faint specks are nights that haven&apos;t happened yet.
               </p>
               <p className="text-[14px] leading-[1.6] text-secondary mt-2 mb-0">
                 {nights.length} nights so far, averaging {average}. Pick a dot to see that night.
