@@ -26,8 +26,11 @@ export interface Project {
   stat?: string;
   tags: string[];
   url?: string;
+  /** Shown on the site. */
   featured: boolean;
   previewImage?: string;
+  /** Plays on hover instead of the image, which then only fills in while it loads. */
+  previewVideo?: string;
   caseStudy?: string;
 }
 

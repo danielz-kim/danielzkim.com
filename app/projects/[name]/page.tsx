@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { mdxComponents } from "@/components/mdx";
 import FadeIn from "@/components/FadeIn";
-import projectsData from "@/content/projects.json";
+import { visibleProjects } from "@/lib/projects";
 import type { Project } from "@/lib/types";
 
 interface Props {
@@ -12,11 +12,11 @@ interface Props {
 }
 
 function getProject(name: string): Project | undefined {
-  return (projectsData as Project[]).find((p) => p.name === name);
+  return visibleProjects.find((p) => p.name === name);
 }
 
 export async function generateStaticParams() {
-  return (projectsData as Project[])
+  return visibleProjects
     .filter((p) => p.caseStudy)
     .map((p) => ({ name: p.name }));
 }
