@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 
 const EMAIL = "dzk503@berkeley.edu";
 
+const COFFEE_URL = "https://buy.stripe.com/14A9ATcst2Y00py9A17kc00";
+
 const socials = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/danielzkim/" },
   { label: "Twitter", href: "https://x.com/daniel_zkim" },
@@ -71,6 +73,15 @@ export default function Footer() {
               </a>
             ))}
           </div>
+          <a
+            href={COFFEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start inline-flex items-center gap-2.5 mt-2 px-5 py-3 rounded-full border border-primary bg-card font-mono text-xs tracking-wide text-primary no-underline hover:bg-primary hover:text-white transition-colors"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 12h1.5a2.5 2.5 0 0 1 0 5H17" /><path d="M8.5 7.5c-1-1.3 1-2.2 0-3.5M12.5 7.5c-1-1.3 1-2.2 0-3.5" /></svg>
+            Buy me a coffee
+          </a>
         </div>
 
         <div className="flex-1 min-w-[280px] basis-[340px] border border-border rounded-xl p-6 bg-card">
