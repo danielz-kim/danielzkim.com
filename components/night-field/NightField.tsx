@@ -8,12 +8,12 @@ import { LABEL_ROW, gridFor, layoutFor, type View } from "./layout";
 import { drawShadow, drawSphere, project, type Camera, type Vec3 } from "./scene";
 
 const VIEWS: { id: View; label: string }[] = [
+  { id: "ranked", label: "Recovery" },
   { id: "bedtime", label: "Bedtime" },
   { id: "date", label: "Date" },
-  { id: "ranked", label: "Recovery" },
 ];
 
-const DEFAULT_VIEW: View = "bedtime";
+const DEFAULT_VIEW: View = "ranked";
 
 const EMPTY = "#d4d4d2";
 const BLEED = 40; // canvas margin around the dots, so lifted ones aren't clipped
